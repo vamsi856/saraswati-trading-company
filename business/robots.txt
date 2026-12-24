@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vamsi856.github.io/saraswati-trading-company/business/sitemap.xml
