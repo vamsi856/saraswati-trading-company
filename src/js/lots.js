@@ -165,7 +165,7 @@
     },
     frame(ctx, p, dt, t) {
       if (!gl) return; gl.first(); const { U, table, pile, glass } = gl, B = cache.get(keys[S.b]), A = cache.get(keys[S.a]), phone = ctx.phone; if (!B?.ok || !S.box) return;
-      let busy = false; S.pan = ctx.pan || 0; const base = rv ?? clamp(ctx.rake === undefined ? p / .4 : (ctx.rake - .4) / .58);
+      let busy = false; S.pan = ctx.pan || 0; const base = rv ?? clamp(ctx.rake === undefined ? p / .4 : (ctx.phone || ctx.W / ctx.H < .9 ? (ctx.rake - .62) / .36 : (ctx.rake - .4) / .58));
       // touching anything before the pile is complete finishes it, so no control is ever dead
       if (base < .3) S.full = 0; if (S.full && S.fill < 1) { S.fill = Math.min(1, Math.max(S.fill, base) + dt / .45); busy = true } else if (!S.full) S.fill = 0; const V = U.uV.value = Math.max(base, S.fill); table.m.visible = pile.m.visible = V > 0; if (V <= 0) { glass.m.visible = false; return }
       // swap

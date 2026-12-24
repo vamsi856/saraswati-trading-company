@@ -306,11 +306,11 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
   }
   let pickNear = false; const gap = () => H + Math.max(H * .22, heapX?.over || 0); // far enough that no slice of the heap hangs into the next station
   function compose(dt, t) {
-    const l = LEN(), v = vNow = heapP * (l.a + l.b + l.c + l.d), y = smooth(map(v, l.a - l.pan, l.a)) + smooth(map(v, l.a + l.b + 2, l.a + l.b + l.c - 4)); camY = y * gap(); lenNow = l; shared.rake = map(v, l.a + l.b, l.a + l.b + l.c);
-    // while the rake works the words stand still and change over in place: on wide screens the rake never crosses them, elsewhere it passes first
-    const rk = shared.rake, mid = rk > 0 && rk < 1, wide = W > 1080 && W / H >= .9, turn = wide ? .45 : .78; // narrow: the heading comes when the rake has left
+    const tall = S.phone || W / H < .9, l = LEN(), v = vNow = heapP * (l.a + l.b + l.c + l.d), y = smooth(map(v, l.a - l.pan, l.a)) + smooth(map(v, l.a + l.b + 2, l.a + l.b + (tall ? l.c * .4 : l.c - 4))); camY = y * gap(); lenNow = l; shared.rake = map(v, l.a + l.b, l.a + l.b + l.c);
+    // while the rake works the words stand still and change over in place: the rake never crosses them (it works beside them, or on upright screens comes up from below)
+    const rk = shared.rake, mid = rk > 0 && rk < 1, turn = tall ? .30 : .45;
     if (!pickNear && (camY > gap() * .4 || v > l.a * .7)) { pickNear = true; stage.querySelector('.picker')?.classList.add('near') }
-    stage.classList.toggle('soon', mid && rk < (wide ? .70 : .85));
+    stage.classList.toggle('soon', mid && rk < (tall ? .80 : .70));
     NAMES.forEach((n, k) => { const pan = k * gap() - camY, on = mid ? (n === 'dry' ? rk < turn : n === 'lots' ? rk >= turn : false) : Math.abs(pan) < gap() * .42; if (stations[n].classList.contains('on') !== on) stations[n].classList.toggle('on', on); if (words[k]) { const at = mid && k ? 0 : pan, w = Math.abs(at) < H ? `0 ${at.toFixed(1)}px` : ''; if (words[k].style.translate !== w && (on || Math.abs(at) < H)) words[k].style.translate = w }
       if (on && front !== n) stage.dataset.at = front = n;
       const q = plug[n]; if (q) { const vis = Math.abs(pan) < H * 1.1 || (n === 'dry' && shared.rake > 0 && shared.rake < 1), was = q.g.visible; if (q.g.visible !== vis) { q.g.visible = vis; dirty = true } q.g.position.y = k * gap(); q.ctx.pan = pan; if ((vis || was) && !q.bad) try { q.def.frame?.(q.ctx, n === 'dry' ? map(v, l.a, l.a + l.b) : map(v, l.a + l.b, l.a + l.b + l.c + l.d), dt, t) } catch (e) { q.bad = true; console.error('table scene ' + n, e) } } });

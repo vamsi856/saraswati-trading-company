@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.select_option("[data-p=Amchoor] select","tonne");pg.fill("[name=city]","Nagpur & Pune");pg.click("text=Send on WhatsApp");pg.wait_for_timeout(700)
     assert sent and "Amchoor: 2.5 tonne" in sent[0] and "Nagpur & Pune" in sent[0],sent
     pg.click(".burger");assert pg.is_visible("#nav");pg.keyboard.press("Escape");assert not pg.is_visible("#nav")
-    pg.goto(U+"samples/");pg.click("[data-f=Dark]");pg.wait_for_timeout(700);assert pg.locator(".lot:visible").count()==3
+    pg.goto(U+"samples/");pg.click("[data-f=Dark]");pg.wait_for_function("[...document.querySelectorAll('.lot')].filter(e=>e.offsetParent).length<8");pg.wait_for_timeout(700);assert pg.locator(".lot:visible").count()==3
     pg.locator(".lot button:visible").first.click();assert pg.locator(".zoom[open] img").evaluate("i=>i.decode().then(()=>i.naturalWidth)")>1000;pg.keyboard.press("Escape");assert not pg.locator(".zoom[open]").count()
     if sys.argv[2]=="premium":  # the scale: press the pan, read the slip, send exactly that
         N="[data-p=Amchoor] input[type=number]";sent.clear();[x.close() for x in c.pages if x is not pg];pg.bring_to_front();pg.goto(U);pg.check("[name=amchoor]");pg.wait_for_timeout(900);k=pg.locator(".scale-pan").bounding_box();pg.mouse.move(k["x"]+k["width"]/2,k["y"]+k["height"]/2)
