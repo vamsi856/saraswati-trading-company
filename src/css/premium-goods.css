@@ -1,0 +1,21 @@
+/* Tamarind and oilcake: cut-paper drawings in normal flow. The stills show without a script or with reduced motion;
+   tamarind.js and cake.js add .on once their canvas is ready.
+   This file is joined before premium.css, hence section.pull and .cake-box .cake-still, which win over the plain names there. */
+section.pull,section.break{position:relative;isolation:isolate;overflow:clip}.pull .switch label,.break .switch label{position:relative}
+.pull .words,.break .words{z-index:3}
+.pod-box{position:relative;z-index:2;aspect-ratio:1600/1010;touch-action:pan-y}.pod-box.on{cursor:grab;user-select:none;-webkit-user-select:none}.pod-box.grab{cursor:grabbing}
+.pod-box img{position:absolute;inset:-19% -12%;width:124%;height:138%;max-width:none;object-fit:contain}
+.pod-box img+img,.pull:has([value="Without seed"]:checked) .pod-box img:first-of-type{visibility:hidden}.pull:has([value="Without seed"]:checked) .pod-box img+img{visibility:visible}
+.pull .pod-box.on img{display:none}.pull:not(.on) #pull-btn{display:none}
+.pod-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+/* the feathery shadow of a branch overhead */
+.pull::before{content:"";position:absolute;z-index:0;inset:-14% -6%;background:url(gl/leafshade.webp) center/cover no-repeat;opacity:.12;transform:translate3d(0,var(--drift,0),0);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.pull.on::before{animation:sway 11s ease-in-out infinite alternate}@keyframes sway{from{rotate:-.7deg;translate:-8px 0}to{rotate:.9deg;translate:14px 0}}}
+.cake-box{touch-action:pan-y}.cake-box.on{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.cake-box.on #cake{display:block;inset:-14%;width:128%;height:128%}
+.cake-box .cake-still{display:block;visibility:hidden}.cake-box .cake-still+.cake-still{position:absolute;inset:0}
+.break:has([value=Cake]:checked) .cake-still:nth-of-type(1),.break:has([value=Pieces]:checked) .cake-still:nth-of-type(2),.break:has([value=Meal]:checked) .cake-still:nth-of-type(3){visibility:visible}
+.cake-box.on .cake-still{visibility:hidden!important}
+/* phones: the drawing sits between the words and its controls, so a thumb on a button never hides or misses what it does */
+@media(max-width:800px){section.pull,section.break{gap:0;padding-block:64px 48px;min-height:0}.pull .words,.break .words{display:contents}.pull .words>*,.break .words>*{position:relative;z-index:3;order:3}
+ .pull .words>h2,.pull .words>h2~p:not(.small),.break .words>h2,.break .words>h2~p:not(.small){order:1}.pod-box,.cake-box{order:2}.pod-box{aspect-ratio:1/.96;margin:4px 0}.cake-box{margin:56px 0 48px}.pull .switch,.break .switch{margin-top:0}.pull .acts,.break .acts{margin-top:20px}}

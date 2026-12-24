@@ -1,0 +1,34 @@
+/* Premium home: one white table, one sun (light from top left). Default rules are the finished still page.
+   html.live (set by engine.js) turns the first three stations and the last one into pinned scenes. */
+:root{--table:#F1F2F0}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.home .top{position:absolute;z-index:30;inset:0 0 auto;background:none}
+.home{background:var(--table)}
+.stage{position:relative;overflow:hidden;background:var(--table)}#table-gl{display:none;position:absolute;inset:0;width:100%;height:100%}
+.station{position:relative;padding:var(--gap) var(--m)}.words{position:relative;z-index:2}
+.home h1{font-size:clamp(42px,5.7vw,104px)}.small{font-size:16px;margin-top:20px;max-width:34em}.hint{display:none}
+.s-sweep{min-height:100svh;padding-top:120px;display:flex;align-items:center}.s-sweep .words{width:min(40%,760px)}
+.poster,.still{position:absolute;inset:0;z-index:0}.poster img,.s-sweep .still img{width:100%;height:100%;object-fit:cover;object-position:left center}.poster{display:none}
+.live .poster{display:block}.live .s-sweep .still,.live .stills,.gl-ready .poster{display:none}
+.caps{list-style:none;font-size:clamp(20px,1.7vw,26px);margin-top:24px}.caps li+li{margin-top:6px}
+.stills{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:48px}
+.s-lots{display:grid;grid-template-columns:minmax(300px,1fr) 1.35fr;gap:48px;align-items:center}
+.pull,.break{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:40px;align-items:center;min-height:100svh;padding:clamp(64px,8vw,130px) var(--m);overflow:hidden}.break{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.pull .words p:not(.small),.break .words p:not(.small){margin-top:18px;max-width:34em}
+.pod-box svg{width:100%}.cake-box{position:relative;aspect-ratio:1}#cake{display:none;position:absolute;inset:0;width:100%;height:100%}.cake-still{display:none;width:100%}.cake-still.on{display:block}
+.switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}.switch input{position:absolute;opacity:0;width:1px;height:1px}.switch span{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:#fff;font-weight:500;cursor:pointer}.switch :checked+span{background:var(--ink);color:#fff}.switch :focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+.weigh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:start;padding:var(--gap) var(--m);background:#fff}.weigh .quote{margin-top:36px}.slip{background:var(--table);padding:24px;margin-top:28px}.slip pre{font:400 18px/1.5 var(--f);white-space:pre-wrap;margin:12px 0 0;overflow-wrap:anywhere}
+.lay .stage{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:center;min-height:100svh;padding:88px var(--m);background:var(--sun)}.canvas-slot{align-self:stretch;position:relative;min-height:60svh}.canvas-slot .still img{width:100%;height:100%;object-fit:contain}.lay .lines{margin-top:36px}.again{display:inline-block;margin-top:20px;padding:10px 0;font-weight:500}
+.live .s-sweep .still{display:none}
+/* pinned mode */
+.live .heap{height:calc(100svh + 530svh)}.live .heap .stage{position:sticky;top:0;height:100svh}.live #table-gl{display:block}
+.live .station{position:absolute;inset:0;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .35s,visibility 0s .35s}.live .station.on{visibility:visible;opacity:1;transition:opacity .35s}.live .station .words>*{pointer-events:auto}
+.live .hint{display:block;font-weight:500}.live .caps li{position:absolute;opacity:0;transition:opacity .3s}.live .caps{position:relative;min-height:3.2em}.live .caps li.on{opacity:1}
+.live .lay{height:calc(100svh + 140svh)}.live .lay .stage{position:sticky;top:0;height:100svh}
+/* upright tablets take the tall poster too, with the words on top (same rule as layout.json tall.media) */
+@media(max-aspect-ratio:9/10){.s-sweep{align-items:flex-start;padding-top:96px}.s-sweep .words{width:100%}.poster img,.s-sweep .still img{object-position:center 20%}}
+@media(max-width:800px){
+ .s-sweep{align-items:flex-start;padding-top:96px;min-height:100svh}.s-sweep .words{width:100%}
+ .stills,.s-lots,.pull,.break,.weigh,.lay .stage{grid-template-columns:minmax(0,1fr)}
+ .live .heap{height:calc(100svh + 450svh)}.live .lay{height:calc(100svh + 110svh)}.break .words{order:-1}.lay .stage{padding-top:72px}.poster img,.s-sweep .still img{object-position:center 20%}
+}

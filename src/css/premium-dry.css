@@ -1,0 +1,14 @@
+/* Loaded before premium.css. Scene 2: still page = three pictures, each with its caption; live = words beside the table, one caption at a time. */
+.s-dry .caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 32px;margin-top:40px;text-wrap:balance}.s-dry .caps li+li{margin-top:0}.s-dry .caps img{width:100%;margin-bottom:16px}
+.live .s-dry .caps{display:block;margin-top:24px}.live .s-dry .caps img{display:none}.live .s-dry .caps li{transition:opacity .12s}.live .s-dry .caps li.on{transition:opacity .3s .12s}
+.live .stage[data-at=dry][data-dry=mango] #table-gl{cursor:grab}
+.live .s-dry .words{transition:opacity .25s}
+@media(max-width:1080px),(max-aspect-ratio:9/10){.live .raking .s-dry .words{opacity:0}}
+/* the picker and its tools wait until the pile lies there */
+.live .s-lots .words>*:not(h2){transition:opacity .3s}.live .soon .s-lots .words>*:not(h2){opacity:0;pointer-events:none!important}
+@media(min-width:801px){.live .station.s-dry{display:flex;align-items:center;padding-block:0}.live .s-dry .words{width:min(36%,620px)}.live .s-dry .caps{font-size:clamp(22px,1.9vw,30px);line-height:1.3;min-height:2.6em;max-width:15em;text-wrap:balance}}
+@media(min-width:801px) and (max-aspect-ratio:9/10){.live .station.s-dry{align-items:flex-start;padding-top:96px}.live .s-dry .words{width:100%}.live .s-dry .caps{max-width:none;min-height:1.3em}}
+@media(max-width:800px){.s-dry .caps{grid-template-columns:minmax(0,1fr);gap:32px}.live .station.s-dry{padding-top:76px}.live .s-dry .caps{margin-top:12px;font-size:clamp(16px,4.87vw,24px);line-height:1.35;min-height:1.35em;text-wrap:balance}.live .s-dry .small{margin-top:6px}}
+@media(max-width:350px){.live .s-dry .caps{min-height:2.7em}}
+/* the plug-in did not start: show the still pictures */
+.live .station.no-gl .caps{display:grid;min-height:0}.live .station.no-gl .caps li{position:static;opacity:1}.live .station.no-gl .caps img{display:block}.live .station.no-gl .words{width:100%}

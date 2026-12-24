@@ -1,0 +1,25 @@
+/* Loaded before premium.css. The heap, the hints and the live version of the last scene. */
+#table-gl{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.live .stage[data-at=sweep] #table-gl{cursor:grab}.live #table-gl.held{cursor:grabbing}.live .lay #table-gl{pointer-events:none}
+.station .hint,.lay .hint{transition:opacity .3s}.live .hint.gone{opacity:0}
+.live .s-sweep .hint{position:absolute;z-index:2;left:var(--m);bottom:36px;pointer-events:none}
+.live .lay{scroll-margin-top:-90px}.live .lay .stage{background:var(--table)}.live .lay .still{display:none}
+.live .lay .words{position:relative;z-index:3;pointer-events:none}.live .lay .words>*{pointer-events:auto}
+.lay-grip{position:absolute;left:0;top:0;transform-origin:0 0;z-index:2;height:64px;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}.lay-grip.held{cursor:grabbing}
+.live .lay .words{display:flex;flex-direction:column;align-items:flex-start}.live .lay .hint{order:9;margin-top:8px}
+.live .no-gl .stills{display:grid}
+.gl-lost :is(#lamp,#glass,.lamp-note){display:none}
+@media(max-width:800px),(max-aspect-ratio:9/10){.live .s-sweep .hint{left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--table);padding:9px 20px;border-radius:99px}}
+@media(max-width:800px){
+ .live .stage{--drop:40px}.live .s-sweep .poster{inset:var(--drop) 0 calc(var(--drop)*-1)}.live .s-sweep .hint{bottom:calc(76px + env(safe-area-inset-bottom));font-size:17px}
+ /* the last scene in one phone screen: flower on top, every way to reach him below it */
+ .live .lay .stage{grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:0 var(--m) calc(68px + env(safe-area-inset-bottom))}.live .lay .canvas-slot{min-height:0;margin:60px calc(var(--m)*-1) 0}
+ .live .lay .words{position:static;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}.live .lay .words>*{position:relative;z-index:3;grid-column:1/-1}.live .lay h2{font-size:clamp(27px,8vw,34px)}
+ .live .lay .lines{margin-top:6px;width:100%}.live .lay .lines>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin:0}.live .lay .lines dt{font-size:16px}.live .lay .lines dd{font-size:clamp(17px,4.9vw,20px);text-align:right}.live .lay .lines dd a{display:flex;align-items:center;justify-content:flex-end;min-height:44px}
+ .live .lay .acts{margin-top:8px;flex-wrap:nowrap;gap:8px;width:100%}.live .lay .acts .btn{flex:1;padding:0 10px;font-size:clamp(14.5px,4.4vw,17px);min-height:48px}
+ .live .lay .words .small{grid-column:1;margin:0}.live .lay .words .again{grid-column:2;margin:0;font-size:16px}
+ .live .lay .words .hint{position:absolute;left:0;right:0;top:20px;margin:0;text-align:center;pointer-events:none}
+}
+/* short phones: the words stay above the heap */
+@media(max-width:800px) and (max-height:760px){.home .s-sweep{padding-top:80px}html:not(.live) .home .s-sweep{min-height:max(100svh,720px)}.home .s-sweep h1{font-size:clamp(32px,9vw,38px)}.home .s-sweep .lead{font-size:17px;line-height:1.35;margin-top:10px}.home .s-sweep .acts{margin-top:16px;gap:8px}.home .s-sweep .btn{min-height:46px;padding:0 20px;font-size:17px}}
+@media(max-width:350px){.home .s-sweep .btn{padding:0 14px;font-size:16px}.live .lay .acts .btn{padding:0 4px}.live .lay .small{font-size:15px}}

@@ -21,21 +21,31 @@
   const m = $('.map'); if (m) $('button', m).onclick = () => { const f = document.createElement('iframe'); f.src = m.dataset.map; f.title = 'Map: Hotel Satkar Gali, Raipur'; f.loading = 'lazy'; m.replaceChildren(f) };
   // enquiry
   const q = $('#quote'); if (q) {
-    const rows = $$('.q-row', q), err = $('.err', q), KG = { kg: 1, quintal: 100, tonne: 1000 };
-    const read = () => rows.map(r => ({ p: r.dataset.p, key: $('[type=checkbox]', r).name, on: $('[type=checkbox]', r).checked, n: +$('[type=number]', r).value || 0, u: $('select', r).value })).filter(x => x.on);
-    const sync = () => { rows.forEach(r => { const on = $('[type=checkbox]', r).checked; $('[type=number]', r).disabled = $('select', r).disabled = !on });
-      const list = read(); if (list.length) err.hidden = true; dispatchEvent(new CustomEvent('quote', { detail: { list, kg: list.reduce((s, x) => s + x.n * KG[x.u], 0) } })) };
+    const rows = $$('.q-row', q), err = $('.err', q), KG = { kg: 1, quintal: 100, tonne: 1000 }, WRONG = 'Quantity must be a number from 0.01 to 100,000.', tidy = n => +n.toFixed(3);
+    const badRow = () => rows.find(r => $('[type=checkbox]', r).checked && !$('[type=number]', r).checkValidity());
+    const read = () => rows.map(r => ({ p: r.dataset.p, key: $('[type=checkbox]', r).name, on: $('[type=checkbox]', r).checked, n: tidy(+$('[type=number]', r).value || 0), u: $('select', r).value })).filter(x => x.on);
+    // The one place the message is written. The paper slip shows it and the send buttons send it.
+    const message = list => { const f = q.elements; return ['Hello Saraswati Trading Company, I would like a price for:', ...list.map(x => `- ${x.p}${x.n ? `: ${x.n} ${x.u}` : ' (quantity to discuss)'}`), f.city.value && 'Delivery city: ' + f.city.value, f.note.value && 'Note: ' + f.note.value, f.who.value && 'Name: ' + f.who.value].filter(Boolean).join('\n') };
+    const state = window.quoteState = () => { const list = read().map(x => ({ ...x, kg: tidy(x.n * KG[x.u]) })); return { list, kg: tidy(list.reduce((s, x) => s + x.kg, 0)), msg: list.length ? message(list) : '', bad: badRow() ? WRONG : '' } };
+    // lines that addToQuote wrote belong to their product: they leave the note when it is unticked, and come back with it. The visitor's own words stay.
+    const added = new Map(), note = q.elements.note, linesOf = () => note.value ? note.value.split('\n') : [];
+    const sync = () => { rows.forEach(r => { const on = $('[type=checkbox]', r).checked, k = $('[type=checkbox]', r).name; $('[type=number]', r).disabled = $('select', r).disabled = !on;
+        for (const [t, a] of added) if (a.key === k && a.on !== on) { const l = linesOf(), i = l.indexOf(t); if (on) { if (i < 0) l.push(t); a.on = true } else { if (i >= 0) l.splice(i, 1); else { added.delete(t); continue } a.on = false } note.value = l.join('\n') } });
+      const detail = state(); if (detail.list.length && !detail.bad && !err.hidden) { err.hidden = true; $$('[aria-describedby]', q).forEach(i => { i.removeAttribute('aria-describedby'); i.removeAttribute('aria-invalid') }) } dispatchEvent(new CustomEvent('quote', { detail })) };
     q.addEventListener('input', sync);
     const P = new URLSearchParams(location.search), row = rows.find(r => $('[type=checkbox]', r).name === P.get('product'));
-    if (row) { $('[type=checkbox]', row).checked = true; const n = parseInt(P.get('qty')); if (n > 0) $('[type=number]', row).value = n }
-    window.addToQuote = (key, note) => { const r = rows.find(r => $('[type=checkbox]', r).name === key); if (r) $('[type=checkbox]', r).checked = true; const t = q.elements.note; if (note && !t.value.includes(note)) t.value = (t.value ? t.value + '\n' : '') + note; sync() };
-    q.onsubmit = e => { e.preventDefault(); const list = read(), bad = rows.find(r => $('[type=checkbox]', r).checked && !$('[type=number]', r).checkValidity());
-      if (!list.length || bad) { err.textContent = bad ? 'Quantity must be a whole number from 1 to 100,000.' : 'Tick at least one product first.'; err.hidden = false; $(bad ? '[type=number]' : '[type=checkbox]', bad || rows[0]).focus(); return }
-      const f = q.elements, msg = ['Hello Saraswati Trading Company, I would like a price for:', ...list.map(x => `- ${x.p}${x.n ? `: ${x.n} ${x.u}` : ' (quantity to discuss)'}`), f.city.value && 'Delivery city: ' + f.city.value, f.note.value && 'Note: ' + f.note.value, f.who.value && 'Name: ' + f.who.value].filter(Boolean).join('\n');
+    if (row) { $('[type=checkbox]', row).checked = true; const n = tidy(parseFloat(P.get('qty'))); if (n > 0) $('[type=number]', row).value = n; const lot = P.get('lot'); if (/^[A-Za-z ]{3,40}$/.test(lot || '')) q.elements.note.value = lot }
+    window.addToQuote = (key, line) => { const r = rows.find(r => $('[type=checkbox]', r).name === key); if (r) $('[type=checkbox]', r).checked = true; if (line && !linesOf().includes(line)) { note.value = [...linesOf(), line].join('\n'); added.set(line, { key, on: true }) } sync() };
+    q.onsubmit = e => { e.preventDefault(); const list = read(), bad = badRow();
+      if (!list.length || bad) { err.textContent = bad ? WRONG : 'Tick at least one product first.'; err.hidden = false; const f = $(bad ? '[type=number]' : '[type=checkbox]', bad || rows[0]); (bad || rows[0]).after(err); err.id = 'q-err'; rows.forEach(r => $$('input', r).forEach(i => { i.removeAttribute('aria-describedby'); i.removeAttribute('aria-invalid') })); f.setAttribute('aria-describedby', 'q-err'); if (bad) f.setAttribute('aria-invalid', 'true'); f.focus(); return }
+      const msg = message(list);
       const mail = e.submitter?.dataset.via === 'mail', url = mail ? `mailto:${MAIL}?subject=${encodeURIComponent('Price enquiry: ' + list.map(x => x.p).join(', '))}&body=${encodeURIComponent(msg)}` : `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
-      if (mail) location.href = url; else if (!window.open(url, '_blank', 'noopener')) { /* noopener returns null; the tab still opens */ } };
+      if (mail) location.href = url; else window.open(url, '_blank', 'noopener');
+      let after = $('.after', q); if (!after) { after = document.createElement('p'); after.className = 'after'; after.setAttribute('role', 'status'); q.append(after) }
+      const a = document.createElement('a'), k = document.createElement('button'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = mail ? 'Open email again' : 'Open WhatsApp'; k.type = 'button'; k.className = 'btn alt'; k.textContent = 'Copy message';
+      k.onclick = () => navigator.clipboard.writeText(msg).then(() => k.textContent = 'Copied', () => k.textContent = 'Could not copy'); after.replaceChildren('Nothing opened? ', a, ' ', k) };
     sync() }
   // quiet entrances
-  if (!calm && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' });
+  if (!calm && !$('#heap') && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' });
     $$('.sec h2,.lot,.steps li,.tell li,.range a>*,.others a,.watch>div>*,.contact>*,.vids>div>*,.faq details,.prose p').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) return; el.classList.add('rise'); el.style.setProperty('--d', Math.min(5, [...el.parentNode.children].indexOf(el)) * 70 + 'ms'); io.observe(el) }) }
 })();

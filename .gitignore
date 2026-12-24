@@ -2,3 +2,5 @@ __pycache__/
 # private working notes
 src/PREMIUM-SPEC.md
 src/IMPROVEMENTS.md
+# test pictures left in the project root
+/*.jpg

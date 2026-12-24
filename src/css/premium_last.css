@@ -1,0 +1,81 @@
+/* Joined last (the underscore sorts after premium.css), so plain selectors here win ties.
+   The bar, first paint, short screens, the shared ground colour, and the phone order of scenes 4 to 6. */
+
+/* ---- the bar: one solid strip, away while you scroll down, back when you scroll up ---- */
+.top{position:sticky;top:0;z-index:30;min-height:72px;padding-block:11px;background:#fff;transition:transform .2s var(--ease)}.top.away{transform:translateY(-101%)}
+.home .top{position:fixed;inset:0 0 auto;background:var(--table)}
+@media(max-width:1000px){.top nav.open{max-height:calc(100svh - 72px);overflow-y:auto}}
+@media(min-width:1001px) and (max-width:1300px){.top nav{gap:15px}.top nav a:not(.btn){font-size:17px}.top .btn{padding:0 18px}}
+.home main>section[id]{scroll-margin-top:-90px}.live #heap{scroll-margin-top:0}
+
+/* ---- first paint: scenes that are not in front are simply not painted. They stay reachable for Tab and screen readers ---- */
+.live .stage{overflow:clip}
+.live .station{visibility:visible;opacity:0;transition:none}.live .station.on{opacity:1;transition:none}
+.live.gl-ready .station{transition:opacity .35s}
+.live .station:not(.on),.live .station:not(.on) *{pointer-events:none!important}
+.if-live,.if-still{font-style:normal}html:not(.live) .if-live,.live .if-still,.live .no-gl .if-live{display:none}.live .no-gl .if-still{display:inline}
+.live .pile-img{display:none}.live .no-gl .pile-img{display:block;opacity:1}
+/* the lamp and the glass need the table */
+.live .no-gl :is(#lamp,#glass,.lamp-note){display:none}
+/* waiting for the table on a slow line: words and still pictures in one screen */
+.live .station.s-dry.no-gl .caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:none;font-size:clamp(15px,1.7vw,24px)}.live .station.s-dry.no-gl .caps img{height:auto;margin-bottom:10px}
+
+/* decoration of later scenes loads when they are near (engine.js, table.js) */
+.js .home .pull:not(.near)::before,.js .home .faq:not(.near) summary::before,.js .home .picker:not(.near) label::after{background-image:none}
+
+/* ---- one ground under everything (live only): carry.js blends its colour from scene to scene ---- */
+.ground{display:none}.live .ground{display:block;position:fixed;inset:0;z-index:-1;background:var(--table)}
+html{background:var(--table)}.inner{background:#fff}.live .home{background:none}
+.live section.pull,.live section.break,.live .weigh.weigh{background:none}
+.live section.pull{overflow-clip-margin:190px}.live .pull::before{-webkit-mask:linear-gradient(#0000,#000 20%);mask:linear-gradient(#0000,#000 20%)}
+.carry{display:none}.home main{position:relative;overflow-x:clip}.live .carry{display:block;position:absolute;left:0;top:0;z-index:4;pointer-events:none}
+.carry svg{position:absolute;left:0;top:0;display:block;width:40px;height:40px;max-width:none;overflow:visible}
+.carry>*{position:absolute;left:0;top:0;will-change:transform}
+.shell i{position:absolute;inset:0;background:url(gl/pod.webp) no-repeat}.shell i:first-child{filter:brightness(0) blur(4px);opacity:.3}
+@media(max-width:800px){.shell i{background-image:url(gl/pod-s.webp)}.live .carry{z-index:13}} /* above the phone's sticky scale, so crumbs reach the pan */
+
+/* ---- the hero hint sits on the heap, under the flower ---- */
+@media(min-width:801px) and (min-aspect-ratio:9/10){.live .s-sweep .hint{left:var(--hx,70%);top:var(--hy,84%);bottom:auto;transform:translateX(-50%);white-space:nowrap;background:var(--table);padding:10px 22px;border-radius:99px}}
+
+/* ---- samples ---- */
+.s-lots .small .btn-link{display:inline-block;padding:10px 0;margin:-10px 0}
+@media(min-width:801px) and (max-width:1080px){.s-lots .words .picker{--f:min(260px,34vw,28svh)}}
+@media(max-width:800px){.live .s-lots .lamp-note,.live .s-lots.lamping .rest{display:none}.live .s-lots.lamping .lamp-note{display:inline}.live .s-lots .small{min-height:44px}
+ .live .station.s-lots{padding-top:24px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}.s-lots .small .btn-link{padding:12px 0;margin:-12px 0}}
+
+/* ---- tamarind ---- */
+@media(min-width:801px){.pull .words p:not(.small){max-width:27em}}
+/* phones: heading, picture, controls, then the reading */
+@media(max-width:800px){
+ section.pull,section.break{padding-block:72px 56px}
+ .pull .words>h2,.break .words>h2{order:1}.pod-box,.cake-box{order:2}.pull .switch,.break .switch{order:3}.pull .acts,.break .acts{order:4}
+ .pull .words>h2~p:not(.small),.break .words>h2~p:not(.small){order:5;margin-top:22px}.pull .words>h2~p~p:not(.small),.break .words>h2~p~p:not(.small){margin-top:14px}.pull .small,.break .small{order:6}
+ .cake-box{width:min(100%,56svh);margin:44px auto 40px}
+}
+
+/* ---- order ---- */
+.weigh.weigh{padding-block:92px clamp(56px,6.5vw,96px)}.weigh .scale-in{width:min(100%,(100svh - 200px)*.771,632px)}
+.home .sec.split{padding-block:clamp(48px,5vw,80px) clamp(64px,6.5vw,96px)}
+#sc-cap{display:none}.scale-pan{touch-action:pan-y}
+@media(max-width:800px){
+ .weigh.weigh{padding-top:0}.bar{transition:transform .25s var(--ease)}.ordering .bar{transform:translateY(101%)}
+ .q-row{grid-template-columns:minmax(0,146px) minmax(0,1fr) 92px;gap:8px}.q-row .tick{grid-column:auto;gap:10px;font-size:21px}.q-row :is(input:not([type=checkbox]),select){padding-inline:10px}
+ .scale-box::before,.scale-in,.scale-total{transition:transform .25s var(--ease)}.scale-in{transform-origin:50% 0}
+ .scale-box.small::before{transform:scaleY(.67)}.scale-box.small .scale-in{transform:scale(.58)}.scale-box.small .scale-total{transform:translateY(-16svh)}
+ .scale-box.line::before,.scale-box.line .scale-in,.scale-box.line .scale-total{transition:none;transform:none}
+}
+@media(min-width:801px) and (max-width:1000px){.q-row{gap:8px}.q-row :is(input:not([type=checkbox]),select){padding-inline:9px;font-size:17px}}
+@media(max-width:350px){.q-row{grid-template-columns:minmax(0,122px) minmax(0,1fr) 82px}.q-row .tick{font-size:18px;gap:7px}.q-row input:not([type=checkbox]),.q-row select{font-size:16px;padding-inline:7px}}
+
+/* ---- the last scene: the one instruction lies on the flower ---- */
+@media(min-width:801px){.live .lay .words{position:static}.live .lay .words>*{position:relative;z-index:3}
+ .live .lay .words .hint{position:absolute;left:0;width:calc((100% - 48px)*.5454);bottom:22px;margin:0;text-align:center;pointer-events:none}}
+@media(min-width:801px) and (max-height:760px){.live .lay .stage{padding-block:32px}.live .lay h2{font-size:clamp(34px,4vw,56px)}.lay .lines{margin-top:20px}.lines>div+div{margin-top:12px}.lay .acts{margin-top:18px}.lay .again{margin-top:8px}
+ .live .lay .words .hint{left:calc((100% - 48px)*.2727);width:max-content;transform:translateX(-50%);bottom:14px;background:var(--table);padding:8px 20px;border-radius:99px}}
+
+@media(min-width:801px) and (max-aspect-ratio:9/10){.live .lay .words .hint{bottom:auto;top:calc(50% + 28vw)}}
+
+/* ---- the plain list ---- */
+.plain ul{list-style:none;font-size:clamp(19px,1.5vw,23px)}.plain li+li{margin-top:22px}.plain li b{display:block;font-size:clamp(22px,2vw,30px);line-height:1.2}.plain li span{display:block;margin-top:4px}.sec.plain{padding-block:clamp(40px,5vw,72px)}
+
+@media(max-width:800px){html{scroll-padding-bottom:84px}}

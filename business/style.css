@@ -59,7 +59,7 @@ a{color:inherit;text-underline-offset:4px}
 .quote label{display:block;font-weight:500}.quote input:not([type=checkbox]),.quote textarea,.quote select,.quick input,.quick select{display:block;width:100%;min-height:54px;margin-top:8px;padding:12px 16px;border:2px solid #7C8468;border-radius:0;background:#fff;color:var(--ink);font:400 18px/1.3 var(--f)}
 .quote :disabled{opacity:.45}.q-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr);gap:12px;align-items:center;margin-bottom:12px;min-width:0}.q-row input:not([type=checkbox]),.q-row select{margin-top:0!important}
 .tick{display:flex!important;align-items:center;gap:14px;font-size:clamp(22px,2vw,30px);min-height:54px;cursor:pointer}.tick input{width:28px;height:28px;accent-color:var(--ink);flex:none}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0 20px}.err{background:#8C1D0F;color:#fff;padding:12px 16px;margin-top:12px}.quote .alt{background:var(--sun)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0 20px}.err{background:#8C1D0F;color:#fff;padding:12px 16px;margin-top:12px}.after{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px}.quote .alt{background:var(--sun)}
 .faq details{background:var(--mist);margin-bottom:8px}.faq summary{padding:20px 24px;font-weight:700;font-size:clamp(19px,1.5vw,23px);cursor:pointer}.faq p{padding:0 24px 24px;max-width:40em}
 .nf{padding:18vh var(--m)}.nf .btn{margin-top:32px}
 html[lang=hi]{--f:Poppins,Jost,"Nirmala UI",sans-serif}html[lang=hi] .top nav{gap:18px}html[lang=hi] h1,html[lang=hi] h2{line-height:1.25;letter-spacing:0;font-weight:600}.lang[lang=hi]{font-family:"Nirmala UI",Poppins,sans-serif}
