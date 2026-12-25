@@ -1,28 +1,38 @@
 /* The stage of the yellow thread: renderer, one sun with one shadow map, ground that fades into the page, door, two sacks, thread, camera.
    Everything on it is a sum of ONE number k (0..1), so it runs forwards and backwards. It draws only when something changes.
-   The places: 0 the closed door, OUT the flower is out, .50 the open mouth of the second sack, POUR the slices, .93 rest.
+   The only thing with a clock is the shiver of the branch after the pick; it always comes to rest at the picture that k says.
+   The story is counted in screens of scrolling. AT names its places in screens, PLACE the same as k. On upright phones the stop of the mango is a little shorter: toK, toScreens.
 
-   const stage = await createStage(canvas, { base: './', room: () => ({ top, bottom }) });   room: the free strip in pixels between the words and the buttons of an upright first screen
-   await stage.warm();  await stage.more();    more: the loose slices, they may come later
+   const stage = await createStage(canvas, { base: './', room: () => ({ top, bottom }), words: () => y });   room: the free strip in pixels between the words and the buttons of an upright first screen; words: where 'It starts green.' begins there
+   await stage.warm();  await stage.more();    more: the branch, the loose slices, the fresh slices; they may come later
    stage.grab(x, y) / stage.letGo()     the visitor holds the needle: it stays under this point of the canvas and the thread runs tight to it
    stage.go(k)            wish for a place in the story; the picture glides there
    stage.jump(k)          be there at once
-   stage.pour = (p, dt, k) => {}   the loose slices (pour.js sets it). p runs 0..1 between stage.pourAt.start and .end (k), dt in seconds since the last picture. Called for every new picture, also backwards and while p rests at 0 or 1.
+   stage.pour = (p, dt, k) => {}   the loose slices (pour.js sets it). p runs 0..1 between stage.pourAt.start and .end (k), dt in seconds since the last picture. Called for every new picture, also backwards and while p rests at 0 or 1. With p = 0 the fresh slices lie on the tray instead (fresh.js).
    stage.pourAt = { start, end, mouth, mouthRadius, mouthY, from, group, light }   everything the slices need; add their meshes to .group */
 import * as T from 'three';
 import { sackShapes, createSack, patch } from './sack.js';
 import { createThread } from './thread.js';
 import { createTray } from './tray.js';
+import { AT, PLACE, OUT, OLD, LONG, A, Z, S } from './places.js';
 
-export const PAGE = 0xF1F2F0, OUT = .36;
+export const PAGE = 0xF1F2F0;
+export * from './places.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = t => { t = clamp(t); return t * t * (3 - 2 * t) }, part = (k, a, b) => clamp((k - a) / (b - a)), lerp = (a, b, t) => a + (b - a) * t;
 
 /* a calm curve through [place, ...numbers]: no overshoot, no corners */
-function track(keys) {
+function track(keys, in_, out_) {
   const n = keys.length, d = keys[0].length - 1, m = keys.map(() => new Float64Array(d)); const h = i => keys[i + 1][0] - keys[i][0], s = (i, j) => (keys[i + 1][j + 1] - keys[i][j + 1]) / h(i);
   for (let j = 0; j < d; j++) for (let i = 1; i < n - 1; i++) { const a = s(i - 1, j), b = s(i, j); if (a * b > 0) { const w1 = 2 * h(i) + h(i - 1), w2 = h(i) + 2 * h(i - 1); m[i][j] = (w1 + w2) / (w1 / a + w2 / b) } }
-  const out = new Float64Array(d);
+  if (in_) m[0].set(in_); if (out_) m[n - 1].set(out_); const out = new Float64Array(d);
   return k => { let i = 0; while (i < n - 2 && k > keys[i + 1][0]) i++; const H = h(i), t = clamp((k - keys[i][0]) / H), t2 = t * t, t3 = t2 * t; for (let j = 0; j < d; j++) out[j] = (2 * t3 - 3 * t2 + 1) * keys[i][j + 1] + (t3 - 2 * t2 + t) * H * m[i][j] + (3 * t2 - 2 * t3) * keys[i + 1][j + 1] + (t3 - t2) * H * m[i + 1][j]; return out };
+}
+
+/* the first and the last part keep their own curves up to FROM and after TO, so that their pictures stay as they are; the stop between them goes on at the same speed */
+const FROM = A(.366), TO = Z(.56);
+function chain(first, middle, late) {
+  const f = track(first), l = track(late), e = 1e-5, end = (t, k) => { const a = [...t(k)], b = [...t(k - e)], c = [...t(k + e)]; return [a, a.map((_, i) => (c[i] - b[i]) / 2 / e)] }, [a, da] = end(f, FROM), [b, db] = end(l, TO), m = track([[FROM, ...a], ...middle, [TO, ...b]], da, db);
+  return k => k <= FROM ? f(k) : k >= TO ? l(k) : m(k);
 }
 
 /* stage.bin: see make.py */
@@ -39,26 +49,45 @@ async function load(url) {
 }
 const picture = async (url, o) => { const r = await fetch(url), t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: o.flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (o.color) t.colorSpace = T.SRGBColorSpace; if (o.repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = o.sharp || 4; t.needsUpdate = true; return t };
 
-const POUR = { start: .475, end: .870 };
+const POUR = { start: Z(.475), end: Z(.870) }, HELD = Z(.475 + .12 * .395);   // HELD: the tray is over the sack
+const BRANCH = new T.Vector3(-1.55, 1.6, .95);   // end of the main twig of the branch
 const B = new T.Vector3(-4.3, 0, 1.3), YAW = 3.4, PIN = Math.atan2(.80, .60); // second sack; side on which the thread climbs it
 
-/* camera: place, eye x y z, look-at x y z, opening angle */
-const WIDE = [
-  [0, -.30, 1.42, 4.62, -.66, .60, 0, 26], [.05, -.32, 1.38, 4.46, -.62, .60, 0, 26], [.20, -.66, .98, 2.55, -.10, .43, .45, 30], [.33, -.46, .46, 2.30, -.02, .20, .72, 32],
-  [.41, -.36, .19, 1.56, -1.80, .08, 1.30, 40], [.455, -1.50, .42, 1.86, -3.05, .22, 1.36, 40], [.505, -2.46, 1.34, 2.74, -4.36, .76, 1.36, 37], [.58, -2.86, 1.50, 2.66, -4.46, 1.05, 1.42, 43],
-  [.68, -2.96, 1.60, 2.80, -4.48, 1.05, 1.40, 42], [.79, -3.02, 1.62, 3.70, -4.62, .90, 1.34, 34], [.90, -3.06, 1.33, 4.78, -4.84, .62, 1.30, 26], [1, -3.04, 1.29, 4.86, -4.86, .62, 1.30, 26]];
-const TALL = [
-  [0, .10, 1.72, 5.70, .03, .83, 0, 31], [.05, .08, 1.66, 5.5, .03, .82, 0, 31], [.20, -.42, .98, 2.95, -.06, .43, .45, 33], [.33, -.25, .60, 2.85, .0, .20, .80, 35],
-  [.41, -.30, .40, 1.84, -1.90, .10, 1.50, 50], [.455, -1.30, .66, 2.25, -3.30, .24, 1.38, 50], [.505, -2.26, 1.56, 3.56, -4.36, .92, 1.36, 45], [.58, -2.62, 1.72, 3.90, -4.42, 1.46, 1.42, 49],
-  [.68, -2.72, 1.78, 4.10, -4.42, 1.50, 1.40, 48], [.79, -2.96, 1.82, 4.95, -4.38, 1.34, 1.36, 42], [.90, -3.35, 1.72, 6.05, -4.36, .96, 1.30, 31], [1, -3.33, 1.70, 6.15, -4.36, .96, 1.30, 31]];
-/* sun: place, direction x y z, warmth 0..1 */
-const SUN = [[0, -.88, .52, .44, 1], [.32, -.86, .50, .44, 1], [.42, -.62, .42, .66, 1], [.50, -.50, .46, .70, 1], [.66, -.56, .54, .62, .9], [.80, -.66, .58, .54, .85], [.90, -.78, .53, .60, 1], [1, -.78, .54, .64, 1]];
+/* camera: place, eye x y z, look-at x y z, opening angle. First part, mango, pour */
+const WIDE = [[
+  [A(0), -.30, 1.42, 4.62, -.66, .60, 0, 26], [A(.05), -.32, 1.38, 4.46, -.62, .60, 0, 26], [A(.20), -.66, .98, 2.55, -.10, .43, .45, 30], [A(.33), -.46, .46, 2.30, -.02, .20, .72, 32], [A(.41), -.36, .19, 1.56, -1.80, .08, 1.30, 40], [A(.455), -1.50, .42, 1.86, -3.05, .22, 1.36, 40]], [
+  [S(2.48), -1.18, .88, 3.10, -2.10, 1.06, .99, 33], [S(2.82), -1.62, 1.10, 3.90, -2.04, 1.36, .95, 30], [S(3.28), -1.64, 1.12, 3.84, -2.08, 1.33, .95, 30],
+  [S(3.68), -2.24, 1.16, 3.00, -2.16, .05, 1.42, 34], [S(5.10), -2.26, 1.14, 2.90, -2.17, .04, 1.42, 34], [S(5.28), -2.28, 1.19, 3.06, -2.50, .30, 1.42, 37], [S(5.42), -2.36, 1.28, 3.22, -3.14, .74, 1.41, 40], [S(5.58), -2.48, 1.38, 3.20, -3.92, .98, 1.40, 42], [S(5.82), -2.62, 1.45, 2.94, -4.32, 1.06, 1.40, 43]], [
+  [Z(.455), -1.50, .42, 1.86, -3.05, .22, 1.36, 40], [Z(.505), -2.46, 1.34, 2.74, -4.36, .76, 1.36, 37], [Z(.58), -2.86, 1.50, 2.66, -4.46, 1.05, 1.42, 43], [Z(.68), -2.96, 1.60, 2.80, -4.48, 1.05, 1.40, 42], [Z(.79), -3.02, 1.62, 3.70, -4.62, .90, 1.34, 34], [Z(.90), -3.06, 1.33, 4.78, -4.84, .62, 1.30, 26], [1, -3.04, 1.29, 4.86, -4.86, .62, 1.30, 26]]];
+const TALL = [[
+  [A(0), .10, 1.72, 5.70, .03, .83, 0, 31], [A(.05), .08, 1.66, 5.5, .03, .82, 0, 31], [A(.20), -.42, .98, 2.95, -.06, .43, .45, 33], [A(.33), -.25, .60, 2.85, .0, .20, .80, 35], [A(.41), -.30, .40, 1.84, -1.90, .10, 1.50, 50], [A(.455), -1.30, .66, 2.25, -3.30, .24, 1.38, 50]], [
+  [S(2.48), -1.10, .86, 3.40, -1.70, .92, 1.00, 42], [S(2.82), -1.62, 1.00, 4.30, -1.72, 1.20, .95, 36], [S(3.28), -1.64, 1.02, 4.24, -1.76, 1.18, .95, 36],
+  [S(3.68), -1.80, 1.86, 3.22, -1.91, .07, 1.45, 48], [S(5.10), -1.82, 1.84, 3.16, -1.89, .06, 1.45, 47], [S(5.28), -1.88, 1.80, 3.55, -2.14, .30, 1.44, 47], [S(5.42), -2.06, 1.76, 3.90, -2.84, .70, 1.42, 47], [S(5.58), -2.30, 1.72, 4.10, -3.86, 1.08, 1.41, 48], [S(5.82), -2.52, 1.71, 3.92, -4.34, 1.32, 1.40, 48]], [
+  [Z(.455), -1.30, .66, 2.25, -3.30, .24, 1.38, 50], [Z(.505), -2.26, 1.56, 3.56, -4.36, .92, 1.36, 45], [Z(.58), -2.62, 1.72, 3.90, -4.42, 1.46, 1.42, 49], [Z(.68), -2.72, 1.78, 4.10, -4.42, 1.50, 1.40, 48], [Z(.79), -2.96, 1.82, 4.95, -4.38, 1.34, 1.36, 42], [Z(.90), -3.35, 1.72, 6.05, -4.36, .96, 1.30, 31], [1, -3.33, 1.70, 6.15, -4.36, .96, 1.30, 31]]];
+/* sun: place, direction x y z, warmth 0..1. While the picture shows only the branch before the empty page the sun moves in front of it from the left to the right; over the tray it crosses back, high over the slices, once */
+const cross = (t, h = Math.sin(Math.PI * t)) => [.80 - 1.35 * t, .46 - .02 * t + .62 * h, .50 + .18 * t + .32 * h, 1 - .75 * h], DAY = [0, .125, .25, .375, .5, .625, .75, .875, 1].map(t => [lerp(PLACE.dry - S(.04), PLACE.dried + S(.04), t), ...cross(t)]);
+const SUN = [[[A(0), -.88, .52, .44, 1], [A(.32), -.86, .50, .44, 1], [A(.42), -.62, .42, .66, 1], [A(.50), -.50, .46, .70, 1]],
+  [[S(2.10), -.66, .44, .62, 1], [S(2.42), -.20, .56, .80, .9], [S(2.8), .34, .58, .74, .9], [S(3.3), .52, .54, .66, .95], [S(3.66), .80, .46, .50, 1], ...DAY],
+  [[Z(.42), -.62, .42, .66, 1], [Z(.50), -.50, .46, .70, 1], [Z(.66), -.56, .54, .62, .9], [Z(.80), -.66, .58, .54, .85], [Z(.90), -.78, .53, .60, 1], [1, -.78, .54, .64, 1]]];
 /* the square the shadow map looks at: place, middle x y z, half size */
-const SHADE = [[0, .1, .75, 0, 1.85], [.10, .05, .65, .1, 1.7], [.22, 0, .46, .45, 1.3], [.34, .05, .28, .85, 1.25], [.372, -2.2, .35, 1.2, 2.85], [.42, -2.6, .35, 1.35, 2.4], [.47, -3.4, .42, 1.42, 1.9], [.52, -4.2, .85, 1.35, 1.6], [.60, -4.25, .95, 1.30, 1.6], [.86, -4.25, .90, 1.30, 1.6], [1, -4.2, .62, 1.3, 1.45]];
+const SHADE = [[[A(0), .1, .75, 0, 1.85], [A(.10), .05, .65, .1, 1.7], [A(.22), 0, .46, .45, 1.3], [A(.34), .05, .28, .85, 1.25], [A(.372), -2.2, .35, 1.2, 2.85], [A(.42), -2.6, .35, 1.35, 2.4]],
+  [[S(2.42), -1.35, 1.0, 1.0, 1.7], [S(2.8), -1.62, 1.52, 1.0, 1.05], [S(3.3), -1.68, 1.46, 1.0, 1.05], [S(3.54), -1.80, .50, 1.35, .95], [S(3.66), -1.9, .10, 1.45, .72], [S(5.05), -1.9, .10, 1.45, .72], [S(5.40), -2.9, .55, 1.42, 1.75]],
+  [[Z(.47), -3.4, .42, 1.42, 1.9], [Z(.52), -4.2, .85, 1.35, 1.6], [Z(.60), -4.25, .95, 1.30, 1.6], [Z(.86), -4.25, .90, 1.30, 1.6], [1, -4.2, .62, 1.3, 1.45]]];
 /* where the needle is held while the page scrolls, as a place on the screen (-1..1) */
 const HOLDW = [[0, -.22, -.90], [.05, -.22, -.90], [.13, -.46, -.72], [.24, -.56, -.60], [.36, -.62, -.62], [1, -.62, -.62]], HOLDT = [[0, -.50, -.66], [.05, -.50, -.66], [.14, -.56, -.70], [.36, -.54, -.62], [1, -.54, -.62]];
 
-export async function createStage(canvas, { base = './', fine = Math.min(innerWidth, innerHeight) > 600, ratio = fine ? 1.75 : 1.5, onframe = null, room = null } = {}) {
+/* the shadow of a leafy twig on the ground, drawn here once: it tells of the branch before the picture shows it */
+function twigShade() {
+  const n = 256, a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = b.width = b.height = n; const x = a.getContext('2d'), y = b.getContext('2d'); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+  x.lineCap = 'round'; x.lineWidth = 3.4; x.beginPath(); x.moveTo(250, 20); x.bezierCurveTo(190, 62, 150, 84, 92, 104); x.stroke(); x.lineWidth = 2.2; x.beginPath(); x.moveTo(176, 72); x.bezierCurveTo(166, 110, 150, 134, 132, 150); x.stroke();
+  const leaf = (px, py, d, l) => { x.save(); x.translate(px, py); x.rotate(d); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * .30, -l * .115, l * .66, -l * .10, l, 0); x.bezierCurveTo(l * .66, l * .10, l * .30, l * .115, 0, 0); x.fill(); x.restore() };
+  for (const [px, py, m, d] of [[92, 104, 9, 2.5], [132, 150, 9, 2.0], [205, 52, 6, 2.2]]) for (let i = 0; i < m; i++) leaf(px + (R() - .5) * 12, py + (R() - .5) * 12, d + (i / (m - 1) - .5) * 2.9 + (R() - .5) * .3, 46 + R() * 22);
+  x.lineWidth = 1.6; x.beginPath(); x.moveTo(136, 146); x.quadraticCurveTo(150, 180, 146, 204); x.stroke(); x.beginPath(); x.ellipse(146, 220, 13, 17, .2, 0, 7); x.fill();
+  for (let i = 0; i < 16; i++) { const q = i * 2.4, r = 1.15 * Math.sqrt(i); y.globalAlpha = 1 / (i + 1); y.globalCompositeOperation = i ? 'source-over' : 'copy'; y.drawImage(a, Math.cos(q) * r, Math.sin(q) * r) }   // soft, as the sun makes it from high up
+  const t = new T.CanvasTexture(b); t.anisotropy = 4; return t;
+}
+
+export async function createStage(canvas, { base = './', fine = Math.min(innerWidth, innerHeight) > 600 || innerWidth > 1000 && matchMedia('(pointer: fine)').matches, ratio = fine ? 1.75 : 1.5, onframe = null, room = null, words = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.setClearColor(PAGE, 1); renderer.toneMapping = T.NoToneMapping; renderer.info.autoReset = false;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const aniso = Math.min(fine ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), u = n => new URL(base + n, document.baseURI).href;
@@ -71,9 +100,9 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
 
   /* ---------- ground: the colour of the page, darkened by shadow and by what stands on it ---------- */
   const ao = (p) => { const t = new T.DataTexture(p.a, p.shape[1], p.shape[0], T.RedFormat); t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t };
-  const gu = T.UniformsUtils.merge([T.UniformsLib.lights, { page: { value: new T.Color(PAGE) }, floorT: { value: null }, aoA: { value: null }, aoB: { value: null }, boxA: { value: new T.Vector4(...data.floorA) }, boxB: { value: new T.Vector4(...data.floorB) }, atB: { value: new T.Vector3(B.x, B.z, YAW) }, eye: { value: new T.Vector3 }, uHalf: { value: 1 }, uSoft: { value: 1 }, uSun: { value: sun.dir }, uDoors: { value: new T.Vector2(-.93, 1.41) } }]); gu.uSun.value = sun.dir;
+  const gu = T.UniformsUtils.merge([T.UniformsLib.lights, { page: { value: new T.Color(PAGE) }, floorT: { value: null }, aoA: { value: null }, aoB: { value: null }, boxA: { value: new T.Vector4(...data.floorA) }, boxB: { value: new T.Vector4(...data.floorB) }, atB: { value: new T.Vector3(B.x, B.z, YAW) }, eye: { value: new T.Vector3 }, uHalf: { value: 1 }, uSoft: { value: 1 }, uSun: { value: sun.dir }, uDoors: { value: new T.Vector2(-.93, 1.41) }, uWallB: { value: 0 }, uHaze: { value: 0 }, uFaint: { value: 0 } }]); gu.uSun.value = sun.dir;
   gu.floorT.value = floorT; gu.aoA.value = ao(P.floorA); gu.aoB.value = ao(P.floorB);
-  const paleStuff = wall => new T.ShaderMaterial({ lights: true, uniforms: gu, defines: { WALL: wall, TAPS: fine ? 16 : 9 }, side: T.DoubleSide,
+  const paleStuff = wall => new T.ShaderMaterial({ lights: true, uniforms: gu, defines: { WALL: wall, TAPS: fine ? 16 : 9 }, side: T.DoubleSide, transparent: wall === 2, depthWrite: wall !== 2,
     vertexShader: `#include <common>
       #include <shadowmap_pars_vertex>
       varying vec3 vW; void main(){ vec3 transformed = position; vec4 worldPosition = modelMatrix * vec4(position, 1.); vec4 mvPosition = viewMatrix * worldPosition; vW = worldPosition.xyz;
@@ -85,7 +114,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
       #include <lights_pars_begin>
       #include <shadowmap_pars_fragment>
       #include <shadowmask_pars_fragment>
-      uniform vec3 page, atB, eye, uSun; uniform float uHalf, uSoft; uniform vec2 uDoors; uniform sampler2D floorT, aoA, aoB; uniform vec4 boxA, boxB; varying vec3 vW;
+      uniform vec3 page, atB, eye, uSun; uniform float uHalf, uSoft, uWallB, uHaze, uFaint; uniform vec2 uDoors; uniform sampler2D floorT, aoA, aoB; uniform vec4 boxA, boxB; varying vec3 vW;
       float box(vec2 q){ vec2 e = smoothstep(vec2(0.), vec2(.06), q) * smoothstep(vec2(1.), vec2(.94), q); return e.x * e.y; }
       // the shadow gets softer the farther it falls from the thing that throws it
       float softShadow(float wide){ vec4 c = vDirectionalShadowCoord[0]; vec3 p = c.xyz / c.w; p.z += directionalLightShadows[0].shadowBias; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
@@ -95,25 +124,29 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
       #if WALL > 0
         // a lime wall in the colour of the page: near the things it has light, shadow and a foot, farther away it is simply the page
         #if WALL == 1
-          float fade = smoothstep(1.7, .25, max(uDoors.x - vW.x, vW.x - uDoors.y)) * smoothstep(3.6, 2.4, vW.y), side = max(uDoors.x - vW.x, vW.x - uDoors.y), wide = .02; vec2 tq = vW.xy;
+          float fade = (1. - uHaze) * smoothstep(1.7, .25, max(uDoors.x - vW.x, vW.x - uDoors.y)) * smoothstep(3.6, 2.4, vW.y), side = max(uDoors.x - vW.x, vW.x - uDoors.y), wide = .02; vec2 tq = vW.xy;
         #else
-          float fade = smoothstep(2.1, .9, abs(vW.x - atB.x - .35)) * smoothstep(2.3, 1.3, vW.y), side = 9., wide = .055; vec2 tq = vW.xy + 7.;
+          float fade = uWallB * smoothstep(1.95, .9, abs(vW.x - atB.x - .35)) * smoothstep(2.3, 1.3, vW.y), side = 9., wide = .055; vec2 tq = vW.xy + 7.;
         #endif
         float t = texture2D(floorT, tq * .43).r * .6 + texture2D(floorT, tq.yx * .9 + .3).r * .4, a = 1. - .42 * exp(-vW.y / .10) - .16 * exp(-vW.y / .5) - .30 * exp(-max(side, 0.) / .07);
         float lit = softShadow(wide); vec3 k = mix(vec3(.50, .515, .56) * mix(.6, 1., a), vec3(1., .975, .925) * mix(.80, 1., a), lit) * ((t / .955 - 1.) * 1.6 + 1.);
+        #if WALL == 1
         gl_FragColor = vec4(page * mix(vec3(1.), min(vec3(1.), k), fade), 1.);
+        #else
+        gl_FragColor = vec4(page * min(vec3(1.), k), fade);                                      // its ends melt into the ground behind it
+        #endif
       #else
         float d = distance(vW.xz, eye.xz), close = smoothstep(3.2, .5, d);                       // far away the ground is simply the page
-        vec2 qa = (vW.xz - boxA.xy) / boxA.zw; float a = mix(1., texture2D(aoA, qa).r, box(qa));
-        vec2 r = vW.xz - atB.xy; float c = cos(atB.z), s = sin(atB.z); vec2 o = vec2(c * r.x - s * r.y, s * r.x + c * r.y); vec2 qb = (o - boxB.xy) / boxB.zw; a *= mix(1., texture2D(aoB, qb).r, box(qb));
+        vec2 qa = (vW.xz - boxA.xy) / boxA.zw; float a = mix(1., texture2D(aoA, qa).r, box(qa) * (1. - uHaze));
+        vec2 r = vW.xz - atB.xy; float c = cos(atB.z), s = sin(atB.z); vec2 o = vec2(c * r.x - s * r.y, s * r.x + c * r.y); vec2 qb = (o - boxB.xy) / boxB.zw; a *= mix(1., texture2D(aoB, qb).r, box(qb) * uWallB);
         float t = texture2D(floorT, vW.xz * .62).r * .5 + texture2D(floorT, vW.zx * .23 + .4).r * .5; float fineT = texture2D(floorT, vW.xz * 2.9).r;
         float grain = mix(1., (t / .955 - 1.) * 1.1 + 1., smoothstep(7., 1.5, d)); grain *= mix(1., (fineT / .955 - 1.) * 2.2 + 1., close);
-        a *= 1. - .5 * smoothstep(uDoors.x - .2, uDoors.x, vW.x) * smoothstep(uDoors.y + .2, uDoors.y, vW.x) * exp(-max(0., vW.z + .58) / .07);
-        a *= 1. - .30 * smoothstep(1.9, .8, abs(vW.x - atB.x - .35)) * exp(-abs(vW.z - .15) / .09);
+        a *= 1. - .5 * (1. - uHaze) * smoothstep(uDoors.x - .2, uDoors.x, vW.x) * smoothstep(uDoors.y + .2, uDoors.y, vW.x) * exp(-max(0., vW.z + .58) / .07);
+        a *= 1. - .30 * uWallB * smoothstep(1.9, .8, abs(vW.x - atB.x - .35)) * exp(-abs(vW.z - .15) / .09);
         float away = min(max(0., distance(vW.xz, vec2(0.)) - .40), max(0., distance(vW.xz, atB.xy) - .36));
-        float lit = softShadow(.004 + .042 * uSoft * away); float close2 = smoothstep(4.2, .6, d); vec3 warm = mix(vec3(1.), vec3(1.0, .960, .880), close2);
+        float lit = mix(softShadow(.004 + .042 * uSoft * away), 1., uHaze * smoothstep(.1, -.25, vW.z)); float close2 = smoothstep(4.2, .6, d); vec3 warm = mix(vec3(1.), vec3(1.0, .960, .880), close2);
         vec3 shade = mix(vec3(.40, .415, .465), vec3(.56, .575, .615), smoothstep(.1, 1.9, away));     // open sky fills the shadow: cool, and lighter farther out
-        vec3 k = mix(shade * mix(.40, 1., a * a), warm * mix(.72, 1., a), lit);
+        vec3 k = mix(shade * mix(.40, 1., a * a), warm * mix(.72, 1., a), lit); k = mix(k, vec3(1.), uFaint);                      // behind the branch only the page
         gl_FragColor = vec4(page * min(vec3(1.), k * grain), 1.);
       #endif
         #include <colorspace_fragment>
@@ -125,8 +158,8 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
   /* ---------- the closed door ---------- */
   const dg = new T.BufferGeometry, col = new Float32Array(P.doorC.n / 4 * 3), dao = new Float32Array(P.doorC.n / 4), nn = new Float32Array(P.doorN.n); for (let i = 0; i < dao.length; i++) { for (let x = 0; x < 3; x++) { col[i * 3 + x] = P.doorC.a[i * 4 + x] / 255; nn[i * 3 + x] = P.doorN.a[i * 3 + x] / 127 } dao[i] = P.doorC.a[i * 4 + 3] / 255 }
   dg.setAttribute('position', new T.BufferAttribute(P.door.a, 3)); dg.setAttribute('normal', new T.BufferAttribute(nn, 3)); dg.setAttribute('uv', new T.BufferAttribute(P.doorUV.a, 2)); dg.setAttribute('color', new T.BufferAttribute(col, 3)); dg.setAttribute('aoD', new T.BufferAttribute(dao, 1)); dg.setIndex(new T.BufferAttribute(new Uint16Array(P.doorI.a), 1));
-  const door = new T.Mesh(dg, patch(new T.MeshLambertMaterial({ vertexColors: true, map: wood, shadowSide: T.DoubleSide }), 'door', {}, { top: 'attribute float aoD; varying float vA;', begin_vertex: '#same\nvA = aoD;' }, {
-    top: 'varying float vA;', map_fragment: 'vec4 g = texture2D(map, vMapUv); float paint = clamp((g.r / .80 - 1.) * 1.35 + 1., .0, 1.9); diffuseColor.rgb *= paint;',
+  const door = new T.Mesh(dg, patch(new T.MeshLambertMaterial({ vertexColors: true, map: wood, shadowSide: T.DoubleSide }), 'door', { uHaze: gu.uHaze, page: gu.page }, { top: 'attribute float aoD; varying float vA;', begin_vertex: '#same\nvA = aoD;' }, {
+    top: 'varying float vA; uniform float uHaze; uniform vec3 page;', opaque_fragment: '#same\ngl_FragColor.rgb = mix(gl_FragColor.rgb, page, uHaze);', map_fragment: 'vec4 g = texture2D(map, vMapUv); float paint = clamp((g.r / .80 - 1.) * 1.35 + 1., .0, 1.9); diffuseColor.rgb *= paint;',
     aomap_fragment: `reflectedLight.indirectDiffuse *= vA; vec3 hD = normalize(directionalLights[0].direction + geometryViewDir); float sD = pow(max(0., dot(normal, hD)), 22.); float frD = pow(1. - max(0., dot(normal, geometryViewDir)), 4.);
       reflectedLight.directDiffuse += directLight.color * sD * .020 * paint; reflectedLight.indirectDiffuse += vec3(.80,.82,.80) * (.012 + .10 * frD) * vA;` })); door.castShadow = door.receiveShadow = true; scene.add(door);
   // the gate has two leaves: the second one stands where the picture would show the cut edge of the first. Three in one list (left, middle, right), two of them drawn
@@ -144,28 +177,41 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
   /* ---------- the thread: over the ground, once around itself, up the second sack, needle stuck in its fold ---------- */
   const y0 = .003, g = (x, z, y = y0) => new T.Vector3(x, y, z), foot = r => g(B.x + Math.cos(PIN) * r, B.z + Math.sin(PIN) * r), up = (y, r, side = 0) => { const a = PIN + side; return new T.Vector3(B.x + Math.cos(a) * r, y, B.z + Math.sin(a) * r) };
   const rad = (y, st) => { const p = second.surface(PIN, y, st).p; return Math.hypot(p.x - B.x, p.z - B.z) }, rise = .097, s0 = second.surface(PIN, .705, 0), s1 = second.surface(PIN, .705 + rise, 1), clear = y => Math.max(rad(y, 0), rad(y + rise * smooth(y / .7), 1)) + .012, rE = rad(.705, 0), side = new T.Vector3(-Math.sin(PIN), 0, Math.cos(PIN)), lift = s1.p.clone().sub(s0.p), liftNow = new T.Vector3;
-  const way = [g(.12, .84), g(.24, 1.00), g(.12, 1.16), g(-.18, 1.17), g(-.44, 1.05), g(-.46, .88), g(-.31, .84), g(-.24, .97), g(-.36, 1.11), g(-.66, 1.15), g(-1.0, 1.08), g(-1.4, 1.26), g(-1.75, 1.60), g(-2.15, 1.65), g(-2.45, 1.36), g(-2.85, 1.28), g(-3.18, 1.58), g(-3.40, 1.92), g(-3.64, 2.02), foot(.76), foot(.655), up(.16, clear(.16) + .03), up(.42, clear(.42)), up(.60, clear(.60)), up(.66, Math.max(clear(.66), rE + .012)), up(.705, rE + .008, -.03)];
+  const way = [g(.12, .84), g(.24, 1.00), g(.12, 1.16), g(-.18, 1.17), g(-.44, 1.05), g(-.46, .88), g(-.31, .84), g(-.24, .97), g(-.36, 1.11), g(-.66, 1.15), g(-1.0, 1.08), g(-1.34, .92), g(-1.72, .78), g(-2.12, .80), g(-2.50, .74), g(-2.85, .92), g(-3.10, 1.38), g(-3.36, 1.80), g(-3.64, 2.02), foot(.76), foot(.655), up(.16, clear(.16) + .03), up(.42, clear(.42)), up(.60, clear(.60)), up(.66, Math.max(clear(.66), rE + .012)), up(.705, rE + .008, -.03)];
   const thread = createThread({ data, sack: first, sun, fine, ground: { points: way, pin: side.clone().multiplyScalar(-1).addScaledVector(s0.n, -.22).add(new T.Vector3(0, .34, 0)) } }); scene.add(thread.group);
+
+  const twig = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { t: { value: twigShade() }, uA: { value: 0 }, uTurn: { value: 0 }, page: gu.page },
+    vertexShader: 'varying vec2 vQ; uniform float uTurn; void main(){ vQ = uv; vec3 p = position; float a = uTurn * (.35 + length(p.xz - vec2(.7, -.7)) * .5); p.xz += vec2(-p.z - .7, p.x - .7) * a; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }',
+    fragmentShader: `uniform sampler2D t; uniform float uA; uniform vec3 page; varying vec2 vQ; void main(){ float a = texture2D(t, vQ).a * uA; gl_FragColor = vec4(page * vec3(.60, .615, .655), a);
+      #include <colorspace_fragment>
+    }` })); twig.position.set(-1.78, .0012, .80); twig.rotation.y = .5; twig.frustumCulled = false; twig.visible = false; twig.name = 'shadow of a twig'; scene.add(twig);
 
   /* ---------- slices ---------- */
   const pourGroup = new T.Group; scene.add(pourGroup);
 
   const tray = createTray(T, { sun }); tray.mesh.visible = false; scene.add(tray.mesh);
+  let branch = null, fresh = null, leafOne = null; const leaf = { bend: 0, picked: 0, fall: 0, shiver: 0, swing: 0, show: 1 }, loopAt = { p: new T.Vector3, t: new T.Vector3, r: 0 }, needleAt = new T.Vector3, beside = new T.Vector3; let jumped = true;
 
-  let slices = null; const stage = { T, scene, camera, renderer, sun, door, sacks: [first, second], thread, fine, k: 0, wish: 0, frames: 0, drew: 0, shadows: 0, pour: null, ready: false,
+  /* when things are in the picture: checked in test.py, their coming and going must never be seen */
+  const TAKE = PLACE.open, SEEN = { first: S(2.15), branch: [S(2.15), S(3.68)], tray: S(2.90), second: S(5.12), leaf: [S(1.78), S(2.80)] }, HAND = { wide: [-2.40, .90, .86], tall: [-2.00, .93, .72] }, DRAW = new T.Vector3(-.66, -.42, -.20), goneT = track([[PLACE.lift, 0], [PLACE.loop, .36], [PLACE.wound, .62], [PLACE.ready, 1]]);
+  const LATER = [tray.mesh, wallB, thread.air.mesh, twig]; let slices = null; const stage = { T, scene, camera, renderer, sun, door, sacks: [first, second], thread, fine, k: 0, wish: 0, frames: 0, drew: 0, shadows: 0, pour: null, ready: false, moving: false, first: A, later: Z,
     pourAt: { ...POUR, mouth: new T.Vector3(B.x, .82, B.z), mouthRadius: .40, mouthY: { empty: .80, full: .90 }, tray, group: pourGroup, light: L, sky, uSun: sun.dir, sack: second },
     /* how full the second sack is while the slices arrive: p 0..1 */
+    /* the places where something comes into or leaves the drawing, for test.py */
+    tray, seams: { door: SEEN.first, tray: SEEN.tray, branch: SEEN.branch[1], thread: PLACE.land, lift: PLACE.lift, mango: TAKE, sack: SEEN.second, leaf: SEEN.leaf[0], leafs: SEEN.leaf[1] },
     OUT, fill: p => { const x = part(p, .22, .955); return .30 * (1 - (1 - x) ** 1.9) + .35 * x + .35 * smooth(x) } };
 
   let W = 0, H = 0, tall = false, need = true, raf = 0, last = 0, lastP = -1, sig = '', tight = 0, dpr = 1, slow = 0, calm = 1, odd = 0, seen = true;
   const eye = new T.Vector3, look = new T.Vector3, q = new T.Matrix4, v = new T.Vector3, v2 = new T.Vector3, WARM = new T.Color(1, .875, .685), NOON = new T.Color(1, .93, .82);
-  const hold = { on: false, x: 0, y: 0, g: 0 }, ray = new T.Vector3, hand = new T.Vector3, lens = { s: 1, y: 0 };
-  const sunT = track(SUN), shT = track(SHADE); let camT = track(WIDE), nee = null, hoT = track(HOLDW);
+  const hold = { on: false, x: 0, y: 0, g: 0 }, ray = new T.Vector3, hand = new T.Vector3, lens = { s: 1, y: 0, up: 0, hand: 0 }; stage.lens = lens;
+  const sunT = chain(...SUN), shT = chain(...SHADE); let camT = chain(...WIDE), nee = null, hoT = track(HOLDW);
   /* where the needle is (length along the way) for every k; the first place differs for wide and tall screens */
-  function plan() { const n = thread.length, X = thread.lengthAt, start = tall ? 1.46 : 1.98; camT = track(tall ? TALL : WIDE); hoT = track(tall ? HOLDT : HOLDW); nee = track([[0, start], [.02, start], [.34, X(tall ? -.62 : -1.0)], [.40, X(-1.5)], [.455, X(-2.95)], [.49, n - .70], [.53, n], [1, n]]); hangDoors(); frameFirst(); slices?.lay(camT) }
+  function plan() { const n = thread.length, X = thread.lengthAt, start = tall ? 1.46 : 1.98; camT = chain(...(tall ? TALL : WIDE)); hoT = track(tall ? HOLDT : HOLDW); nee = chain([[A(0), start], [A(.02), start], [A(.34), X(tall ? -.62 : -1.0)], [A(.40), X(-1.4)], [A(.455), X(-2.6)]], [[PLACE.lift, X(-1.22)], [S(2.33), X(-1.22)], [PLACE.ready, X(-.36)], [PLACE.land, X(-.36)], [PLACE.land + 1e-6, X(-2.62)], [S(4.98), X(-2.62)], [Z(.49), n - .70], [Z(.53), n]], [[Z(.54), n], [1, n]]); hangDoors(); frameFirst(); slices?.lay(camT); if (branch) branch.reach = tall ? .13 : .20 }
   /* An upright first screen: the pile begins under the words, the thread ends above the buttons, whatever the window. The lens is moved, not the camera. */
+  const aim = m => { camera.position.set(m[0], m[1], m[2]); camera.lookAt(m[3], m[4], m[5]); camera.fov = m[6]; camera.updateProjectionMatrix(); camera.updateMatrixWorld() };
   function frameFirst() {
-    camera.lensShift = null; lens.s = 1; lens.y = 0; const r = tall && room?.(); if (!r || !(r.bottom > r.top)) return; const m = camT(0); camera.position.set(m[0], m[1], m[2]); camera.lookAt(m[3], m[4], m[5]); camera.fov = m[6]; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.lensShift = null; lens.s = 1; lens.y = lens.up = lens.hand = 0; if (tall && words) { const m = camT(PLACE.give), h = HAND.tall; aim(m); const Y = d => v.set(h[0] + DRAW.x * .1, h[1] + DRAW.y * .1 - .252 + d, h[2]).project(camera).y, y = Y(0), need = Math.max(0, 1 - 2 * (words() - 18) / H - y), a = Y(.1) - y; lens.hand = Math.min(.235, need / a * .1); lens.up = Math.max(0, need - lens.hand / .1 * a) }   // the point of the needle ends above the headline: a shorter thread first, and only then a higher picture, for that would show the tray too early
+    const r = tall && room?.(); if (!r || !(r.bottom > r.top)) return; aim(camT(0));
     const a = v.set(0, 1.115, -.05).project(camera).y, b = v.set(.05, 0, 1.22).project(camera).y, w = v.set(.60, .6, .3).project(camera).x, A = 1 - 2 * r.top / H, Z = 1 - 2 * r.bottom / H; lens.s = Math.min((A - Z) / (a - b), 1.02 / w); const mid = (A - Z - (a - b) * lens.s) * .3; lens.y = Z + mid - b * lens.s;
   }
   /* the place in the world under a point of the picture: on the ground, or upright in front of the sack */
@@ -179,19 +225,36 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
     v.set(e[0] * a + e[4] * b + e[8] * c, e[1] * a + e[5] * b + e[9] * c, e[2] * a + e[6] * b + e[10] * c); L.target.position.copy(v); L.position.copy(v).addScaledVector(sun.dir, 7);
     const sc = L.shadow.camera; if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.updateProjectionMatrix() } L.shadow.bias = -.00012; L.shadow.normalBias = .0035 + tx * (fine ? 1.6 : 2.4);
 
-    const pull = part(k, .02, OUT), p = part(k, POUR.start, POUR.end), n = nee(k)[0]; const f = stage.fill(p); second.setFull(f); gu.uHalf.value = half; gu.uSoft.value = 1 - .72 * smooth(part(k, .33, .38)) * (1 - smooth(part(k, .46, .52)));
-    const m = camT(k); eye.set(m[0], m[1], m[2]); look.set(m[3], m[4], m[5]); camera.position.copy(eye); camera.lookAt(look); const fov = tall ? m[6] : m[6] * (camera.aspect < 1.45 ? 1 + (1.45 - camera.aspect) * .55 : 1), first1 = 1 - smooth(part(k, .04, .20)), zoom = lerp(1, lens.s, first1), shift = lens.y * first1, f2 = Math.atan(Math.tan(fov * Math.PI / 360) / zoom) * 360 / Math.PI;
+    const a1 = k * LONG / OLD, z1 = 1 - (1 - k) * LONG / OLD, P = PLACE;                       // the old numbers of the first and of the last part
+    const pull = part(a1, .02, .36), p = part(k, POUR.start, POUR.end), n = nee(k)[0]; const f = stage.fill(p); second.setFull(f); gu.uHalf.value = half; gu.uSoft.value = 1 - .72 * smooth(part(a1, .33, .38)) * (1 - smooth(part(z1, .46, .52)));
+    const m = camT(k); eye.set(m[0], m[1], m[2]); look.set(m[3], m[4], m[5]); camera.position.copy(eye); camera.lookAt(look); const fov = tall ? m[6] : m[6] * (camera.aspect < 1.45 ? 1 + (1.45 - camera.aspect) * .55 : 1), first1 = 1 - smooth(part(a1, .04, .20)), zoom = lerp(1, lens.s, first1), shift = lens.y * first1 + lens.up * smooth(part(k, S(2.35), S(2.72))) * (1 - smooth(part(k, P.give + S(.03), S(3.62)))), f2 = Math.atan(Math.tan(fov * Math.PI / 360) / zoom) * 360 / Math.PI;
     if (Math.abs(camera.fov - f2) > .001 || camera.lensShift !== shift) { camera.fov = f2; camera.updateProjectionMatrix(); camera.lensShift = shift; camera.projectionMatrix.elements[9] = -shift; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert() } camera.updateMatrixWorld();
     // the needle: on its way along the ground, or held up while the flower comes undone, by the page or by the visitor's hand
-    const auto = smooth(part(k, .025, .085)) * (1 - smooth(part(k, OUT - .025, OUT + .03))), grip = Math.max(auto, hold.g), h2 = hoT(k); thread.setPulled(pull, tight);
-    if (grip > .0005) { const w = hold.g; reach(lerp(h2[0], hold.x, w), lerp(h2[1], hold.y, w), hand) } thread.setNeedle(n, n, liftNow.copy(lift).multiplyScalar(second.full), hand, grip > .0005 ? grip : 0, .012 + .11 * (1 - Math.max(tight, hold.g * .8)));
+    const early = k < P.lift, held1 = early ? hold.g : 0, auto = smooth(part(a1, .025, .085)) * (1 - smooth(part(a1, .325, PLACE.lift * LONG / OLD - .001))), grip = Math.max(auto, held1), h2 = hoT(a1); thread.setPulled(pull, tight);
+    if (grip > .0005) { const w = held1; reach(lerp(h2[0], hold.x, w), lerp(h2[1], hold.y, w), hand) } thread.setNeedle(n, n, liftNow.copy(lift).multiplyScalar(second.full), hand, grip > .0005 ? grip : 0, .012 + .11 * (1 - Math.max(tight, held1 * .8)));
     gu.eye.value.set(lerp(eye.x, look.x, .55), 0, lerp(eye.z, look.z, .55));
-    // only what the camera is near: two sacks are never drawn together
-    const near2 = k > .365; first.group.visible = door.visible = wallA.visible = k < .43; wallB.visible = k > .40; tray.at(p); first.heap.visible = !near2; second.group.visible = near2; thread.flower.castShadow = k < .5;
+    mango(k, dt);
+    // only what the camera is near: the first sack, the branch and the second sack are never drawn together
+    const near1 = k < SEEN.first, near2 = k > SEEN.second; first.group.visible = door.visible = wallA.visible = near1; if (!near1) thread.flower.visible = thread.holes.visible = false; first.heap.visible = near1; second.group.visible = wallB.visible = near2; gu.uWallB.value = near2 ? smooth(part(k, SEEN.second, S(5.50))) : 0; gu.uFaint.value = smooth(part(k, S(2.38), S(2.65))) * (1 - smooth(part(k, S(3.30), S(3.48)))); gu.uHaze.value = smooth(part(k, S(2.0), SEEN.first));
+    thread.span(near1 ? -1 : near2 ? thread.lengthAt(k < S(5.6) ? -.36 : -1.4) : nee(PLACE.ready)[0] - .02, n + .02);
+    // before the branch is seen: its shadow, and one leaf on the ground
+    const shade = smooth(part(k, S(1.86), S(2.06))) * (1 - smooth(part(k, S(2.30), S(2.55)))); twig.visible = shade > 0; twig.material.uniforms.uA.value = shade * .9; twig.material.uniforms.uTurn.value = .10 * Math.sin(k * LONG * 7.5); if (leafOne) leafOne.visible = k > SEEN.leaf[0] && k < SEEN.leaf[1];
+    const rise = part(k, P.rise, HELD), lies = k > SEEN.tray; tray.at(p, rise, lies && (!!fresh || !stage.asked || !stage.settled)); if (fresh) { fresh.show(lies && p <= 0); if (lies && p <= 0) { fresh.at(part(k, P.open, P.peeled), part(k, P.peeled - S(.02), P.cut), part(k, P.cut - S(.16), P.spread), part(k, P.dry, P.dried)); if (k < TAKE) fresh.cut.visible = false } }
     if (stage.pour) stage.pour(p, dt, k);
   }
+  /* stop 1: the thread goes up, round the stalk, tightens; the stalk gives, the branch springs back, mango and thread fall */
+  function mango(k, dt) {
+    const P = PLACE, t = part(k, P.ready + S(.02), P.give), s = leaf; s.bend = t * t * (1.5 - .5 * t); s.picked = part(k, P.give, P.give + S(.03)); s.fall = part(k, P.give + S(.01), P.land - S(.06)); s.show = k < TAKE ? 1 : 0;
+    const see = !!branch && k > SEEN.branch[0] && k < TAKE; if (branch) { branch.group.visible = see; branch.wood.visible = branch.leaves.visible = k < SEEN.branch[1]; branch.mango.count = k < SEEN.branch[1] ? 3 : 1 }
+    if (see) { if (jumped) { branch.shake.reset(); s.shiver = s.swing = 0 } if (k < SEEN.branch[1] - S(.03)) stage.moving = branch.shake.step(s, dt); else { branch.shake.reset(); s.shiver = s.swing = 0; stage.moving = false } jumped = false; const hop = part(k, P.land - S(.06), P.land); branch.end.h = .030 * 4 * hop * (1 - hop); branch.at(s) } else { stage.moving = false; jumped = true }
+    if (!branch || k <= P.lift || k >= P.land) { thread.air.off(); return }
+    branch.stalkPoint(s, loopAt); const h = tall ? HAND.tall : HAND.wide, down = part(k, P.give + S(.02), P.land), u = hold.g * smooth((v2.copy(loopAt.p).project(camera).x - hold.x) / (tall ? .26 : .20));   // a hand on the other side of the stalk cannot hold the needle: it hangs where it was, and the branch still follows the hand
+    needleAt.set(h[0], h[1] + lens.hand, h[2]).addScaledVector(DRAW, s.bend * (tall ? .10 : .20));
+    if (u > .0005) { ray.set(hold.x, hold.y, .5).unproject(camera).sub(eye).normalize(); const d = (h[2] - eye.z) / Math.min(-.05, ray.z); hand.copy(eye).addScaledVector(ray, clamp(d, .5, 5)); if (hand.y < .3) hand.y = .3; const l = v.copy(hand).sub(loopAt.p).length(); if (l < .16) hand.copy(loopAt.p).addScaledVector(v, .16 / Math.max(l, .01)); needleAt.lerp(hand, u) }
+    thread.air.set({ from: nee(k)[0], loop: loopAt, end: needleAt, gone: goneT(k)[0], slack: lerp(1, .55, smooth(part(k, P.wound, P.ready))) * (1 - smooth(part(k, P.ready, P.ready + S(.26)))), fall: down, to: thread.lengthAt(-2.62), behind: branch.middle(1, beside) });
+  }
   function draw(dt) {
-    const k = stage.k; place(k, dt); const now = k.toFixed(6) + tight.toFixed(3) + tall + hold.g.toFixed(3) + (hold.g ? hand.x.toFixed(4) + hand.y.toFixed(4) : ''); if ((now !== sig || stage.shadowDirty) && (calm > .7 || stage.shadowDirty || ++odd % 2)) { renderer.shadowMap.needsUpdate = true; stage.shadows++; stage.shadowDirty = false; sig = now }
+    const k = stage.k; place(k, dt); const now = k.toFixed(6) + tight.toFixed(3) + tall + hold.g.toFixed(3) + (hold.g ? hand.x.toFixed(4) + hand.y.toFixed(4) : '') + (stage.moving ? leaf.shiver.toFixed(4) + leaf.swing.toFixed(4) : ''); if ((now !== sig || stage.shadowDirty) && (calm > .7 || stage.k === stage.wish || stage.shadowDirty || ++odd % 2)) { renderer.shadowMap.needsUpdate = true; stage.shadows++; stage.shadowDirty = false; sig = now }
     renderer.info.reset(); renderer.render(scene, camera); stage.drew++;
   }
   const next = () => new Promise(r => { const c = new MessageChannel; c.port1.onmessage = r; c.port2.postMessage(0) });
@@ -200,14 +263,14 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
     raf = 0; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; const d = stage.wish - stage.k, was = stage.k;
     stage.k = Math.abs(d) < .00006 ? stage.wish : stage.k + d * (1 - Math.exp(-dt * 12)); const speed = Math.abs(stage.k - was) / dt, goal = clamp(speed * 7); tight += (goal - tight) * (1 - Math.exp(-dt * (goal > tight ? 14 : 4.5))); if (tight < .015) tight = 0;
     const g0 = hold.g; hold.g += ((hold.on ? 1 : 0) - hold.g) * (1 - Math.exp(-dt * (hold.on ? 16 : 5.5))); if (hold.g < .004 && !hold.on) hold.g = 0; else if (hold.g > .996 && hold.on) hold.g = 1;
-    if (stage.k !== was || tight || hold.g !== g0 || need) { need = false; draw(dt); onframe?.(stage) }
+    if (stage.k !== was || tight || hold.g !== g0 || stage.moving || need) { need = false; draw(dt); onframe?.(stage) }
     // a slow device gets fewer dots, then a shadow only every second picture
     if (dt > .024 && stage.k !== was) slow++; else slow = Math.max(0, slow - 2); if (slow > 30 && calm > .6) { slow = 0; calm *= .82; stage.resize(); if (calm < .6) slices?.half() }
-    if (stage.k !== stage.wish || tight || hold.g !== g0 || need) run();
+    if (stage.k !== stage.wish || tight || hold.g !== g0 || stage.moving || need) run();
   }
   const run = () => { if (!raf && seen && stage.ready) raf = requestAnimationFrame(frame) };
   Object.assign(stage, {
-    go(k) { stage.wish = clamp(k); if (!raf) last = performance.now() - 16; run() }, jump(k) { stage.wish = stage.k = clamp(k); tight = 0; need = true; run() }, again() { need = true; stage.shadowDirty = true; run() },
+    go(k) { stage.wish = clamp(k); if (!raf) last = performance.now() - 16; run() }, jump(k) { stage.wish = stage.k = clamp(k); tight = 0; jumped = need = true; run() }, again() { need = true; stage.shadowDirty = true; run() },
     grab(x, y) { hold.on = true; hold.x = x / W * 2 - 1; hold.y = 1 - y / H * 2; need = true; if (!raf) last = performance.now() - 16; run() }, letGo() { hold.on = false; run() }, get held() { return hold.on },
     visible(on) { seen = on; if (on) { need = true; run() } },
     resize(w = canvas.clientWidth, h = canvas.clientHeight) { if (!w || !h) return; const r = Math.min(devicePixelRatio || 1, ratio * calm); if (w === W && h === H && r === dpr) return; W = w; H = h; dpr = r; tall = w / h < .95; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = 0; plan(); need = true; run() },
@@ -215,20 +278,30 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
     /* a point of the world in page pixels of the canvas */
     toScreen(p, o = {}) { v.copy(p).project(camera); o.x = (v.x * .5 + .5) * W; o.y = (-v.y * .5 + .5) * H; o.front = v.z < 1; return o },
     /* a still at once, for the finished pictures and the tests */
-    still(k) { stage.wish = stage.k = k; tight = 0; stage.shadowDirty = true; draw(.016) },
+    still(k) { stage.wish = stage.k = k; tight = 0; jumped = true; stage.shadowDirty = true; draw(.016) },
     /* build every program and send every picture to the graphics chip before the first scroll */
     async warm() {
       const was = stage.k; for (const t of [jute, juteN, heapT, wood, floorT, gu.aoA.value, gu.aoB.value]) { renderer.initTexture(t); await next() }
-      const vis = []; scene.traverse(o => { vis.push([o, o.visible]); o.visible = true }); await renderer.compileAsync(scene, camera); for (const [o, x] of vis) o.visible = x;
-      for (const k of [.18, .42, .62]) { stage.k = k; stage.shadowDirty = true; draw(.016); renderer.getContext().flush(); await next() } stage.k = was; stage.shadowDirty = true; draw(.016); stage.ready = true; need = true; run();
+      place(was, 0); const wait = LATER.filter(o => !o.visible).map(o => [o, o.parent]); for (const [o] of wait) o.removeFromParent();   // the programs of the later scenes come in more(): the one of the tray alone takes longer than all others together
+      const vis = []; scene.traverse(o => { vis.push([o, o.visible]); o.visible = true }); await renderer.compileAsync(scene, camera); for (const [o, x] of vis) o.visible = x; for (const [o, p] of wait) p.add(o);
+      stage.k = A(.18); stage.shadowDirty = true; draw(.016); renderer.getContext().flush(); await next(); stage.k = was; stage.shadowDirty = true; draw(.016); stage.ready = true; need = true; run();
     },
-    /* the loose slices: 560 KB that nobody needs for the first half */
+    /* what nobody needs for the first view: first the branch, then the loose slices, then the fresh ones. Every program is built and used once, in short tasks, long before it is seen */
     async more() {
-      if (slices) return; const { createPour } = await import('./pour.js'), made = await createPour(stage); made.lay(camT); made.at(.5); await renderer.compileAsync(scene, camera); slices = stage.slices = made; stage.pour = made.at; made.mesh.matrixAutoUpdate = made.close.matrixAutoUpdate = false;
-      // use them once, each in its own short task, and show the present place again before anybody sees it
-      for (const x of [.40, .62]) { await next(); const at = stage.k; stage.k = x; stage.shadowDirty = true; draw(.016); stage.k = at; stage.shadowDirty = true; draw(.016) } stage.again();
+      if (stage.asked) return; stage.asked = true; const still = o => o.traverse(x => { x.matrixAutoUpdate = false }), send = async list => { for (const t of new Set(list)) { renderer.initTexture(t); await next() } };
+      const rehearse = async places => { for (const x of places) { await next(); const at = stage.k, b = leaf.shiver, c = leaf.swing; stage.k = x; stage.shadowDirty = true; draw(0); stage.k = at; jumped = true; stage.shadowDirty = true; draw(0); leaf.shiver = b; leaf.swing = c } stage.again() };
+      let missing = null, data = null, b = null, f = null; const need = async what => { try { await what() } catch (e) { missing ||= e } };      // whatever does not arrive, the rest still runs
+      for (const o of LATER) await renderer.compileAsync(o, camera, scene);
+      await rehearse([Z(.62)]); tray.matrix(0, tray.mesh.matrix, 0);
+      await need(async () => { const { loadBranch, createBranch } = await import('./branch.js'); data = await loadBranch(T, { base, fine, sharp: aniso }); await next();
+        b = createBranch(T, { data, sun, fine, position: BRANCH, pull: new T.Vector3(-.88, -.24, -.12), reach: tall ? .13 : .20 }); b.group.visible = false; b.group.updateMatrixWorld(true); still(b.group); await send(b.textures); await renderer.compileAsync(b.group, camera, scene); scene.add(b.group); leafOne = b.fallen(new T.Vector3(-1.50, .004, 1.40), 2.35); leafOne.visible = false; leafOne.matrixAutoUpdate = false; scene.add(leafOne); branch = stage.branch = b; await rehearse([PLACE.ready]) });
+      await need(async () => { const { createPour } = await import('./pour.js'), made = await createPour(stage); made.lay(camT); await next(); await renderer.compileAsync(pourGroup, camera, scene); made.mesh.matrixAutoUpdate = made.close.matrixAutoUpdate = false;
+        await need(async () => { const { createFresh } = await import('./fresh.js'); f = await createFresh(T, { slices: made, tray, fine, peel: data?.skin }); made.startFrom(f); if (b) f.receive(b, data); still(f.group); await send(f.textures); f.show(true); f.at(0, 0); await renderer.compileAsync(f.group, camera, scene); f.show(false); scene.add(f.group); fresh = stage.fresh = f });
+        if (!f) { pourGroup.clear(); return }                                     // without their places on the tray the slices have nowhere to start from: the pile rises by itself
+        slices = stage.slices = made; stage.pour = made.at; await rehearse([Z(.62), PLACE.dry, PLACE.land - S(.1), PLACE.open + S(.1)]) });
+      stage.settled = true; stage.again(); if (missing) throw missing;
     },
-    memory() { let tex = 0; for (const t of [jute, juteN, heapT, wood, floorT, ...(slices?.textures || [])]) tex += t.image.width * t.image.height * 4 * 4 / 3; const s = L.shadow.mapSize.x; return { textures: tex / 1048576, shadow: s * s * 4 / 1048576, screen: W * H * dpr * dpr * 4 * (4 + 4 + 1) / 1048576 } }
+    memory() { let tex = 0; for (const t of new Set([jute, juteN, heapT, wood, floorT, thread.lineT, ...(slices?.textures || []), ...(branch?.textures || []), ...(fresh?.textures || [])])) tex += t.image.width * t.image.height * (t.type === T.FloatType ? 16 : 4 * 4 / 3); const s = L.shadow.mapSize.x; return { textures: tex / 1048576, shadow: s * s * 4 / 1048576, screen: W * H * dpr * dpr * 4 * (4 + 4 + 1) / 1048576 } }
   });
   scene.updateMatrixWorld(); scene.traverse(o => { if (o.isMesh && o !== thread.needle || o.isLineSegments || o.isGroup) o.matrixAutoUpdate = false }); // almost nothing here moves as a whole
   stage.resize(); return stage;

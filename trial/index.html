@@ -11,9 +11,11 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/+esm"}}</script>
 <script>
-{ // without scripts this page is two finished pictures with their words; with them it is one tall story
+{ // without scripts this page is a row of finished pictures with their words; with them it is one tall story
   const d = document.documentElement; d.classList.remove('flat');
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) for (const h of ['https://cdn.jsdelivr.net/npm/three@0.188.0/+esm', './world.js', './sack.js', './thread.js', './tray.js']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = h; l.crossOrigin = ''; document.head.append(l) }
+  // whatever stops the script of the story before it can answer for itself: the pictures and all words come back
+  const back = e => { if (!d.dataset.ready && (e.type !== 'error' || !e.target?.tagName || e.target.tagName === 'SCRIPT')) { d.classList.add('flat'); d.dataset.ready = 'flat' } }; addEventListener('error', back, true); addEventListener('unhandledrejection', back); if (!HTMLScriptElement.supports?.('importmap')) back({ type: 'old' });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) for (const h of ['https://cdn.jsdelivr.net/npm/three@0.188.0/+esm', './places.js', './world.js', './sack.js', './thread.js', './tray.js']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = h; l.crossOrigin = ''; document.head.append(l) }
 }
 </script>
 <style>
@@ -24,10 +26,11 @@ body{margin:0;font:400 18px/1.5 Jost,Futura,"Century Gothic",system-ui,sans-seri
 h1,h2,p{margin:0}a{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip:focus{position:fixed;z-index:9;left:12px;top:12px;background:var(--ink);color:#fff;padding:12px 18px}
-.story{position:relative;height:640vh;height:640svh}
+.story{position:relative;height:940vh;height:940svh}   /* 8.4 screens of way and the screen itself; 7.9 on upright screens, see world.js */
 .hold{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.hold.dragging{cursor:grabbing}
 .hold picture,.hold canvas{position:absolute;inset:0;width:100%;height:100%}.hold img{width:100%;height:100%;object-fit:cover;object-position:right center;display:block;pointer-events:none}
 .hold canvas{opacity:0;transition:opacity .35s}.on .hold canvas{opacity:1}.on .hold picture{visibility:hidden;transition:visibility 0s .4s}
+.hold picture.cover{opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}.hold picture.cover.now{opacity:1;visibility:visible}
 .top{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:18px var(--m)}
 .logo{display:flex;align-items:center;gap:11px;text-decoration:none;line-height:1}.logo svg{width:44px;height:44px;flex:none}.logo b{display:block;font-size:23px;letter-spacing:-.02em}.logo i{font-style:normal;font-weight:500;font-size:14px}
 .first{position:absolute;z-index:2;top:0;left:0;width:min(40vw,640px);height:100vh;height:100svh;padding:96px 0 40px var(--m);display:flex;flex-direction:column;justify-content:center;pointer-events:none}.first>*{pointer-events:auto}
@@ -40,27 +43,35 @@ h1{font-weight:700;font-size:clamp(46px,6.3vw,118px);line-height:.93;letter-spac
 .note{font-size:15px;line-height:1.4;margin-top:22px;max-width:22em;text-wrap:balance}
 .going .first>*{pointer-events:none}
 /* while the story runs: the flower leads home, the button to the price */
-.bar{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px var(--m);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none}.going .bar{opacity:1;visibility:visible}.bar a{pointer-events:auto}.bar .mark{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--page)}.bar .mark svg{width:38px;height:38px}.bar .btn{min-height:48px;padding:0 22px;font-size:17px}
+.bar{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px var(--m);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none}.going .top{visibility:hidden}.going .bar{opacity:1;visibility:visible}.bar a{pointer-events:auto}.bar .mark{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--page)}.bar .mark svg{width:38px;height:38px}.bar .fl path{fill:#C9CAC4;transition:fill .45s}.bar .fl path.sewn{fill:var(--sun)}.bar .btn{min-height:48px;padding:0 22px;font-size:17px}
 .pull{position:absolute;z-index:4;left:0;top:0;min-width:64px;min-height:48px;padding:0 18px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-family:inherit;font-weight:500;font-size:17px;line-height:1;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
-.pull.show{opacity:1;visibility:visible}.pull svg{width:18px;height:12px;margin-left:9px;vertical-align:1px}
-.last,.say{position:absolute;z-index:2;left:0;bottom:0;width:min(38vw,560px);height:100vh;height:100svh;padding:0 0 0 var(--m);display:flex;flex-direction:column;justify-content:center;pointer-events:none}.last a{pointer-events:auto}
-.last h2,.say h2{font-weight:700;font-size:clamp(38px,4.6vw,80px);line-height:.96;letter-spacing:-.04em}.say h2{font-size:clamp(32px,3.7vw,64px);line-height:1;max-width:8.4em;text-wrap:balance}
-html:not(.flat) :is(.last,.say){opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}html:not(.flat) :is(.last,.say).show{opacity:1;visibility:visible}
+.pull.show{opacity:1;visibility:visible}.pull svg,.pick svg{width:18px;height:12px;margin-left:9px;vertical-align:1px}
+.last,.say{position:absolute;z-index:2;left:0;bottom:0;width:min(38vw,560px);height:100vh;height:100svh;padding:0 0 0 var(--m);display:flex;flex-direction:column;justify-content:center;pointer-events:none}.last a,.say button{pointer-events:auto}
+.last h2,.say h2{font-weight:700;font-size:clamp(38px,4.6vw,80px);line-height:.96;letter-spacing:-.04em}.say :is(h2,.big){font-weight:700;letter-spacing:-.04em;font-size:clamp(32px,3.5vw,62px);line-height:1;max-width:7.8em;text-wrap:balance}
+/* the words of one stop take turns in one place, the small line below them stays */
+.say.sold .note{display:none}.say.sold .turns{align-items:start}.last .drawn{display:none}
+.turns{display:grid;align-items:end}.turns>*{grid-area:1/1}.say .lead{max-width:15em;margin-top:.7em}.say .acts{margin-top:22px}.say .note{margin-top:20px}
+html:not(.flat) :is(.last,.say,.turns>*){opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}html:not(.flat) :is(.last,.say,.turns>*).show{transition-duration:.4s}html:not(.flat) .turns>.show{transition-delay:.16s}html:not(.flat) :is(.last,.say,.turns>*).show{opacity:1;visibility:visible}
 .story:focus{outline:none}
 .after{padding:96px var(--m) 120px}
 @media(max-aspect-ratio:95/100){
+ .story{height:890vh;height:890svh}
  .hold img{object-position:center}
  .first{width:100%;padding:86px var(--m) 0;justify-content:flex-start;color:var(--page)}.top{color:var(--page)}
  h1{font-size:clamp(40px,min(13.4vw,8.4vh),124px)}h1 small{font-size:clamp(15px,4vw,24px);margin-bottom:.7em}
  .lead{font-size:clamp(17px,min(4.4vw,2.6vh),27px);margin-top:.85em;max-width:20em}.first .acts{position:absolute;left:var(--m);right:var(--m);bottom:18px;margin:0}.first .btn{flex:1;min-height:54px}.first .btn.alt{background:var(--page)}
  .first .note{display:none}.last,.say{width:100%;justify-content:flex-start;padding:84px var(--m) 0}.first :focus-visible,.top :focus-visible{outline-color:var(--sun)}
- .last h2{font-size:clamp(38px,10vw,72px)}.last .lead{margin-top:.5em}.last .note{margin-top:10px;font-size:14px;order:3}.last .acts{margin-top:16px}.last .btn{min-height:48px;padding:0 20px;font-size:17px}.say h2{font-size:clamp(30px,8.4vw,60px);max-width:8.6em}
+ .last h2{font-size:clamp(38px,10vw,72px)}.last .lead{margin-top:.5em}.last .note{margin-top:10px;font-size:14px;order:3}.last .drawn{display:block;order:4;margin-top:6px;font-size:min(14px,3.5vw);white-space:nowrap}.last .acts{margin-top:16px}.last .btn{min-height:48px;padding:0 20px;font-size:17px}.say{justify-content:flex-end;padding:0 var(--m) 22px}.say :is(h2,.big){font-size:clamp(30px,8.8vw,60px);max-width:8.6em}.say .lead{margin-top:.5em;max-width:17em}.say .acts{margin-top:14px}.say .btn{min-height:50px;font-size:17px}.say .note{margin-top:12px;font-size:14px}
+.say.sold{justify-content:flex-start;padding-top:84px}.say .turns>:last-child{font-size:clamp(25px,7.2vw,50px);max-width:12.5em}
 }
-@media(max-aspect-ratio:95/100) and (max-height:760px){.top{padding-top:12px}.top .logo svg{width:38px;height:38px}.first{padding-top:66px}h1 small{margin-bottom:.45em}.lead{margin-top:.55em}.lead .more{display:none}.first .acts{bottom:12px}.first .btn{min-height:50px}.last,.say{padding-top:72px}.last .note{display:none}}
-@media(max-height:560px) and (min-aspect-ratio:95/100){.top{padding-top:12px}.top .logo svg{width:36px;height:36px}.first{width:min(46vw,460px);padding:66px 0 16px var(--m)}h1{font-size:clamp(32px,11.5vh,56px)}h1 span{display:inline}h1 small{font-size:14px;margin-bottom:.4em}.note{display:none}.lead{margin-top:.6em;font-size:16px;max-width:none}.lead .more{display:none}.acts{margin-top:14px;flex-wrap:nowrap}.btn{min-height:46px;padding:0 20px;font-size:16px}.last h2{font-size:34px}.say h2{font-size:28px}.last{width:44vw;padding-top:50px}}
-/* without 3D: two finished pictures, one after the other, in the normal flow of the page */
-.flat .story{height:auto}.flat .hold{position:relative;touch-action:auto;cursor:auto}.flat canvas,.flat .pull,.flat .bar{display:none}.flat :is(.last,.say){position:relative;height:auto;width:auto;padding:28px var(--m) 0;color:var(--ink)}.flat .say{padding-top:72px}
-.end{display:none}.flat .end{display:block;margin-top:28px}.flat .end img{width:100%;height:auto;display:block}
+@media(max-aspect-ratio:95/100) and (max-height:760px){.top{padding-top:12px}.top .logo svg{width:38px;height:38px}.first{padding-top:66px}h1 small{margin-bottom:.45em}.lead{margin-top:.55em}.lead .more{display:none}.first .acts{bottom:12px}.first .btn{min-height:50px}.last,.say{padding-top:72px}.last .note:not(.drawn),.last .drawn span{display:none}.last .drawn .short{display:inline}.say{padding-bottom:14px}.say.sold{padding-top:70px}.say .acts{margin-top:10px}.say .note{margin-top:8px}}
+@media(max-height:560px) and (min-aspect-ratio:95/100){.top{padding-top:12px}.top .logo svg{width:36px;height:36px}.first{width:min(46vw,460px);padding:66px 0 16px var(--m)}h1{font-size:clamp(32px,11.5vh,56px)}h1 span{display:inline}h1 small{font-size:14px;margin-bottom:.4em}.note{display:none}.lead{margin-top:.6em;font-size:16px;max-width:none}.lead .more{display:none}.acts{margin-top:14px;flex-wrap:nowrap}.btn{min-height:46px;padding:0 20px;font-size:16px}.last h2{font-size:34px}.say :is(h2,.big){font-size:28px}.say .acts{margin-top:12px}.say .note{display:block;margin-top:10px;font-size:14px}.last{width:44vw;padding-top:50px}.last .drawn{display:block;margin-top:8px;font-size:13px}.last .drawn span{display:none}.last .drawn .short{display:inline}}
+@media(max-aspect-ratio:95/100) and (max-height:600px){html:not(.flat) .last .drawn{position:absolute;left:var(--m);bottom:14px;margin:0}}   /* no room above the pile */
+.last .short{display:none}
+/* without 3D: finished pictures and their words, one after the other, in the normal flow of the page */
+.flat .story{height:auto}.flat .hold{position:relative;touch-action:auto;cursor:auto}.flat canvas,.flat .pull,.flat .pick,.flat .bar{display:none}.flat :is(.last,.say){position:relative;height:auto;width:auto;padding:28px var(--m) 0;color:var(--ink)}.flat .say{padding-top:72px}.flat .turns{display:block}.flat .say .note{margin-top:14px}
+.shot{display:none;margin:0}.flat .shot{display:block;margin-top:28px}.flat .shot img{width:100%;height:auto;aspect-ratio:1440/900;display:block}.flat .cap{padding:64px var(--m) 0;font-weight:700;letter-spacing:-.04em;font-size:clamp(28px,3.4vw,56px);line-height:1.05;max-width:15em}html:not(.flat) .story>.cap{display:none}
+@media(max-aspect-ratio:95/100){.flat .shot img{aspect-ratio:390/844}}
 </style>
 </head>
 <body>
@@ -81,9 +92,20 @@ html:not(.flat) :is(.last,.say){opacity:0;visibility:hidden;transition:opacity .
     <button class="pull" id="pull" type="button">Pull<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6H2M6.500 1.500 2 6l4.500 4.500"/></svg></button>
     <div class="bar"><a class="mark" href="../premium/" aria-label="Saraswati Trading Company"><svg viewBox="-104 -104 208 208" aria-hidden="true"><g fill="#FBC20F" class="fl"></g></svg></a><a class="btn" href="../premium/#order">Get a price</a></div>
   </div>
-  <div class="say" id="say"><h2>Amchoor is unripe mango, sliced and dried.</h2></div>
-  <figure class="end" style="margin-inline:0"><picture><source media="(max-aspect-ratio:95/100)" srcset="end-tall.webp" type="image/webp"><img src="end-wide.webp" alt="A second jute sack filled with the same pale slices. The yellow thread climbs it, and the needle is stuck in its folded edge." loading="lazy"></picture></figure>
-  <div class="last" id="last"><h2>Pale slices</h2><p class="lead">The lightest sample here, cream to straw in colour.</p><p class="note">The pile is a real photo, given depth. The falling slices are drawn. Ask us for a photo of the lot in stock today.</p><div class="acts"><a class="btn" href="../premium/contact/?product=amchoor&amp;lot=Pale%20slices">Get a price for pale slices</a></div></div>
+  <div class="say" id="say">
+    <div class="turns">
+      <div><h2>It starts green.</h2><p class="lead">Amchoor is unripe mango, sliced and dried.</p><div class="acts"><button class="btn pick" id="pick" type="button">Pick it<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6H2M6.500 1.500 2 6l4.500 4.500"/></svg></button></div></div>
+    </div>
+    <p class="note">How amchoor is generally made.</p>
+  </div>
+  <figure class="shot" id="green"><picture><source media="(max-aspect-ratio:95/100)" srcset="green-tall.webp" type="image/webp"><img src="green-wide.webp" alt="A branch with narrow dark leaves and three unripe green mangoes. The yellow thread is looped round the stalk of one of them and pulls it down." loading="lazy"></picture></figure>
+  <p class="big cap">Usually peeled, then sliced.</p>
+  <figure class="shot" id="cut"><picture><source media="(max-aspect-ratio:95/100)" srcset="cut-tall.webp" type="image/webp"><img src="cut-wide.webp" alt="The peeled mango on a round woven tray, falling open into broad pale green slices around its stone." loading="lazy"></picture></figure>
+  <p class="big cap">Dried until light and brittle.</p>
+  <figure class="shot" id="tray"><picture><source media="(max-aspect-ratio:95/100)" srcset="tray-tall.webp" type="image/webp"><img src="tray-wide.webp" alt="A round woven tray on pale ground, full of mango slices that have dried, curled and turned pale brown." loading="lazy"></picture></figure>
+  <p class="big cap">Sold as slices, or ground into a sour powder.</p>
+  <figure class="shot" id="end"><picture><source media="(max-aspect-ratio:95/100)" srcset="end-tall.webp" type="image/webp"><img src="end-wide.webp" alt="A second jute sack filled with the same pale slices. The yellow thread climbs it, and the needle is stuck in its folded edge." loading="lazy"></picture></figure>
+  <div class="last" id="last"><h2>Pale slices</h2><p class="lead">The lightest sample here, cream to straw in colour.</p><p class="note">The pile is a real photo, given depth. The falling slices are drawn. Ask us for a photo of the lot in stock today.</p><p class="note drawn"><span>The places are drawn. The amchoor photos are real.</span><span class="short">The pile is a real photo. The rest is drawn.</span></p><div class="acts"><a class="btn" href="../premium/contact/?product=amchoor&amp;lot=Pale%20slices">Get a price for pale slices</a></div></div>
 </section>
 <section class="after" id="after"><a class="btn" href="../premium/">Back to the site</a></section>
 <script>
@@ -94,47 +116,68 @@ html:not(.flat) :is(.last,.say){opacity:0;visibility:hidden;transition:opacity .
 </script>
 <script type="module">
 const doc = document.documentElement, $ = i => document.getElementById(i), q = new URLSearchParams(location.search), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), upright = matchMedia('(max-aspect-ratio:95/100)');
 const able = () => { if (q.get('gl') === 'off' || calm.matches || navigator.connection?.saveData) return false; try { const g = document.createElement('canvas').getContext('webgl2'), i = g?.getExtension('WEBGL_debug_renderer_info'), n = i ? g.getParameter(i.UNMASKED_RENDERER_WEBGL) : ''; g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g && (q.has('force') || !/swiftshader|llvmpipe|software|basic render/i.test(n)) } catch { return false } };
-const story = $('story'), hold = $('hold'), pull = $('pull'), canvas = $('gl'), first = $('first'), say = $('say'), last = $('last'), end = document.querySelector('.end'), marks = [say, end, last];
-const flat = () => { story.append(...marks); doc.classList.add('flat'); doc.classList.remove('on', 'going'); first.style.opacity = ''; doc.dataset.ready = 'flat'; window.stage?.visible(false) };
-if (!able()) flat(); else try {
-  let top = 0, span = 1; const measure = () => { top = story.offsetTop; span = Math.max(1, story.offsetHeight - hold.offsetHeight) }; measure();
-  const place = () => clamp((scrollY - top) / span); hold.append(say, last);
-  /* words that belong to a place in the story */
-  let was = ''; const words = k => { const now = `${k > .03}${k > .615 && k < .845}${k > .90}`; if (now === was && k > .03) return; first.style.opacity = clamp((.024 - k) / .016); first.style.visibility = k > .024 ? 'hidden' : ''; if (now === was) return; was = now; doc.classList.toggle('going', k > .03); say.classList.toggle('show', k > .615 && k < .845); last.classList.toggle('show', k > .90) };
-  /* somebody who scrolls before the 3D has arrived: far down stands the finished last picture instead of the first */
-  let early = null; const before = () => { const k = place(); words(k); if (k > .5 && !early) { early = end.querySelector('picture').cloneNode(true); early.querySelector('img').alt = ''; hold.querySelector('picture').after(early) } if (early) early.style.opacity = k > .5 ? 1 : 0 }; addEventListener('scroll', before, { passive: true }); before();
-  const { createStage, OUT } = await import('./world.js');
+const story = $('story'), hold = $('hold'), pull = $('pull'), pick = $('pick'), canvas = $('gl'), first = $('first'), say = $('say'), last = $('last'), shots = { green: $('green'), cut: $('cut'), tray: $('tray'), end: $('end') }, caps = [...story.querySelectorAll('.cap')], marks = [say, shots.green, caps[0], shots.cut, caps[1], shots.tray, caps[2], shots.end, last], stand = say.querySelector('.turns'), turns = [stand.children[0], ...caps];
+const flat = () => { story.append(...marks); for (const c of document.querySelectorAll('.cover')) c.remove(); doc.classList.add('flat'); doc.classList.remove('on', 'going'); first.style.opacity = first.style.visibility = ''; doc.dataset.ready = 'flat'; window.stage?.visible(false) };
+if (doc.dataset.ready === 'flat') { /* the page has given up already */ } else if (!able()) flat(); else try {
+  const { PLACE, OUT, A, S, Z, screens, toK, toScreens } = await import('./places.js');
+  let top = 0, span = 1, tall = upright.matches; const measure = () => { tall = upright.matches; top = story.offsetTop; span = Math.max(1, story.offsetHeight - hold.offsetHeight) }; measure();
+  /* scrolling and places: the way is counted in screens, see places.js */
+  const place = () => toK(clamp((scrollY - top) / span) * screens(tall), tall), yOf = k => top + toScreens(k, tall) / screens(tall) * span; hold.append(say, last); stand.append(...caps);
+  /* words that belong to a place in the story. The words between the first and the last ones take turns: [from, to]. On upright screens the line of the pour ends before the tray swings into it */
+  const TURN = [[PLACE.words, PLACE.give], [PLACE.land + S(.04), S(4.56)], [PLACE.dry + S(.02), S(5.18)], [Z(.575), S(6.92)]], petals = [...document.querySelectorAll('.bar .fl path')];
+  let was = ''; const words = k => {
+    const turn = TURN.findIndex(([a, b], i) => k > a && k < (i === 3 && tall ? S(6.70) : b)), sewn = k < OUT ? Math.ceil(8 * (1 - clamp((k - A(.02)) / (OUT - A(.02))))) : 0, done = k > PLACE.dried ? 1 : 0, now = `${k > A(.03)}${turn}${k > Z(.90)}${sewn}${done}`; if (now === was && k > A(.03)) return;
+    first.style.opacity = clamp((A(.024) - k) / A(.016)); first.style.visibility = k > A(.024) ? 'hidden' : ''; if (now === was) return; was = now;
+    doc.classList.toggle('going', k > A(.03)); say.classList.toggle('show', turn >= 0); if (turn >= 0) say.classList.toggle('sold', turn === 3); turns.forEach((e, i) => e.classList.toggle('show', i === turn)); last.classList.toggle('show', k > Z(.90));
+    // the small flower in the corner: it comes undone with the big one, then every finished stop sews a petal back
+    petals.forEach((p, i) => p.classList.toggle('sewn', k < OUT ? (11 - i) % 8 >= 8 - sewn : i < done)) };
+  /* finished pictures for a place whose 3D has not arrived yet (or never does) */
+  const shotAt = k => k < S(2.4) ? '' : k < S(3.62) ? 'green' : k < S(4.7) ? 'cut' : k < S(5.45) ? 'tray' : 'end';
+  const covers = {}, cover = k => { const s = window.stage, name = shotAt(k), need = !name || doc.classList.contains('on') && (name === 'end' || (name === 'green' ? s?.branch : s?.fresh)) ? '' : name;
+    if (doc.classList.contains('flat')) return; if (need && !covers[need]) { const c = covers[need] = shots[need].querySelector('picture').cloneNode(true), i = c.querySelector('img'); i.alt = ''; i.loading = 'eager'; c.className = 'cover'; canvas.after(c); c.offsetWidth } for (const [n, c] of Object.entries(covers)) c.classList.toggle('now', n === need) };
+  const before = () => { const k = place(); words(k); cover(k) }; addEventListener('scroll', before, { passive: true }); before();
+  const { createStage } = await import('./world.js');
   /* the button sits at the needle as long as nothing has been pulled, and never on the two links */
-  const tall = () => innerWidth / innerHeight < .95, box = e => { const a = e.getBoundingClientRect(), b = first.getBoundingClientRect(); return { left: a.left - b.left, right: a.right - b.left, top: a.top - b.top, bottom: a.bottom - b.top } };
-  let shown = null, held = false; const at = {}; const hint = s => { const on = s.k < .012 && !held; if (on) {
+  const box = e => { const a = e.getBoundingClientRect(), b = first.getBoundingClientRect(); return { left: a.left - b.left, right: a.right - b.left, top: a.top - b.top, bottom: a.bottom - b.top } };
+  let shown = null, held = false; const at = {}; const hint = s => { const on = s.k < A(.012) && !held; if (on) {
     const w = pull.offsetWidth, h = pull.offsetHeight, W = hold.clientWidth, H = hold.clientHeight, a = box(first.querySelector('.acts')); let x, y; s.toScreen(s.thread.pointEnd(s.tmp ||= s.thread.tip.clone()), at);
-    if (tall()) { x = W - w - 18; y = a.top - h - 14 } else { x = clamp(at.x - w - 14, 12, W - w - 12); y = clamp(at.y - h / 2, 80, H - h - 12); if (x < a.right + 12 && x + w > a.left - 12 && y < a.bottom + 10 && y + h > a.top - 10) { x = W - w - 16; y = H - h - 12 } }
+    if (tall) { x = W - w - 18; y = a.top - h - 14 } else { x = clamp(at.x - w - 14, 12, W - w - 12); y = clamp(at.y - h / 2, 80, H - h - 12); if (x < a.right + 12 && x + w > a.left - 12 && y < a.bottom + 10 && y + h > a.top - 10) { x = W - w - 16; y = H - h - 12 } }
     pull.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)` } if (on !== shown) { shown = on; pull.classList.toggle('show', on); pull.tabIndex = on ? 0 : -1 } };
-  const stage = window.stage = await createStage(canvas, { onframe: s => { hint(s); words(s.k) }, room: () => { const l = box(first.querySelector('.lead')), a = box(first.querySelector('.acts')); return { top: l.bottom + 14, bottom: a.top - 14 } } });
+  const stage = window.stage = await createStage(canvas, { ratio: +q.get('ratio') || undefined, onframe: s => { hint(s); words(s.k); cover(s.k) }, room: () => { const l = box(first.querySelector('.lead')), a = box(first.querySelector('.acts')); return { top: l.bottom + 14, bottom: a.top - 14 } }, words: () => say.querySelector('h2').getBoundingClientRect().top - hold.getBoundingClientRect().top });
   document.fonts?.ready.then(() => stage.refit());
   if (q.has('still')) { await stage.warm(); await stage.more(); stage.ready = false; doc.classList.add('on') } else {
-    stage.k = stage.wish = place(); await stage.warm(); removeEventListener('scroll', before); early?.remove(); doc.classList.add('on');
-    let wide = innerWidth, kept = place(); // a turned phone stays at its place in the story, although the page has another length now
-    addEventListener('scroll', () => { if (innerWidth === wide) stage.go(kept = place()) }, { passive: true });
-    new ResizeObserver(() => { measure(); stage.resize(); if (innerWidth !== wide) { wide = innerWidth; if (kept > 0 && kept < 1) scrollTo({ top: top + kept * span, behavior: 'instant' }) } stage.go(kept = place()) }).observe(hold);
+    stage.k = stage.wish = place(); await stage.warm(); removeEventListener('scroll', before); doc.classList.add('on'); cover(place());
+    /* a turned phone or a window of another height stays at its place in the story, although the page has another length now. Who has left the story stays as far below its end */
+    let size = '', kept = place(), below = 0; const sized = () => `${hold.offsetWidth} ${hold.offsetHeight} ${story.offsetHeight}`, note = () => { kept = place(); below = Math.max(0, scrollY - top - span) }; size = sized(); note();
+    addEventListener('scroll', () => { if (sized() === size) { note(); stage.go(kept); rest() } }, { passive: true });
+    new ResizeObserver(() => { const now = sized(); measure(); stage.resize(); if (now !== size) { size = now; if (kept > 0) scrollTo({ top: yOf(kept) + below, behavior: 'instant' }) } note(); stage.go(kept) }).observe(hold);
     new IntersectionObserver(e => stage.visible(e[e.length - 1].isIntersecting && !doc.classList.contains('flat'))).observe(hold);
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const k = stage.k, on = scrollY > top && scrollY < top + span; flat(); if (on) scrollTo({ top: k < .5 ? top : end.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }) }); calm.addEventListener('change', () => { if (calm.matches) flat() });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const k = stage.k, on = scrollY > top && scrollY < top + span, to = shots[shotAt(k)]; flat(); if (on) scrollTo({ top: to ? to.getBoundingClientRect().top + scrollY - 20 : top, behavior: 'instant' }) }); calm.addEventListener('change', () => { if (calm.matches) flat() });
 
     /* sideways drag pulls the thread, the needle stays under the hand; up and down stays the page's own scrolling (touch-action: pan-y).
-       One pull ends at the latest when the flower is out; the next one goes on. */
-    let id = null, x0 = 0, y0 = 0, x = 0, v = 0, t0 = 0, sure = false, glide = 0, stopAt = 1; const per = () => span * .40 / Math.max(420, innerWidth);
-    const by = d => { const y = scrollY, z = Math.min(y + d, Math.max(y, top + span * stopAt)); scrollTo({ top: Math.max(top, z), behavior: 'instant' }); return z < y + d - .5 };
-    const roll = () => { glide = 0; if (id !== null || Math.abs(v) < .03) return; if (by(v * 16)) return; v *= .90; glide = requestAnimationFrame(roll) };
-    const stop = () => { cancelAnimationFrame(glide); glide = 0; v = 0 }, grab = e => { if (stopAt < 1) { const b = hold.getBoundingClientRect(); stage.grab(e.clientX - b.left, e.clientY - b.top) } };
-    hold.addEventListener('pointerdown', e => { if (e.button || e.target.closest('a,button') && !pull.contains(e.target)) return; stop(); id = e.pointerId; x = x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; sure = false; stopAt = place() < OUT - .004 ? OUT : 1 });
+       One pull ends at the latest at the next of these places, in both directions; the next one goes on. A mango that has left its stalk does not hang in the air: it falls to the end. */
+    const STOPS = [OUT, PLACE.ready, PLACE.still, PLACE.dried, 1]; let id = null, x0 = 0, y0 = 0, x = 0, v = 0, t0 = 0, sure = false, glide = 0, stopAt = 1, stopBack = 0; const per = () => hold.clientHeight * 2.16 / Math.max(420, innerWidth);
+    const by = d => { const y = scrollY, z = Math.max(Math.min(y + d, Math.max(y, yOf(stopAt))), Math.min(y, yOf(stopBack))); scrollTo({ top: Math.max(top, z), behavior: 'instant' }); return Math.abs(z - y - d) > .5 };
+    const roll = () => { glide = 0; if (id !== null || Math.abs(v) < .03) { land(); return } if (by(v * 16)) { land(); return } v *= .90; glide = requestAnimationFrame(roll) };
+    const stop = () => { cancelAnimationFrame(glide); glide = 0; v = 0 }, grab = e => { const k = place(); if (k < OUT || k > PLACE.wound && k < PLACE.land) { const b = hold.getBoundingClientRect(); stage.grab(e.clientX - b.left, e.clientY - b.top) } else if (stage.held) stage.letGo() };
+    /* the page moves by itself along steps [seconds, place, pace]; any input of the visitor ends it */
+    let riding = false; const ride = steps => { let from = place(), n = 0, t = 0, on = riding = true; const off = () => { on = riding = false; for (const i of INPUT) removeEventListener(i, off) }, INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown']; for (const i of INPUT) addEventListener(i, off, { passive: true });
+      const go = now => { if (!on) return; t = t || now; const [s, to, pace] = steps[n], p = clamp((now - t) / 1000 / s); scrollTo({ top: yOf(from + (to - from) * pace(p)), behavior: 'instant' }); if (p === 1) { from = to; t = now; n++ } if (steps[n]) requestAnimationFrame(go); else off() }; requestAnimationFrame(go) };
+    const even = p => p, land = up => { const k = place(); if (k > PLACE.give && k < PLACE.still - S(.005) && id === null) up === true ? ride([[.15 + .3 * (k - PLACE.give) / (PLACE.still - PLACE.give), PLACE.give - S(.03), even]]) : ride([[.12 + .4 * (PLACE.still - k) / (PLACE.still - PLACE.give), PLACE.still, even]]) };
+    /* the same when somebody only scrolls and stops while the mango is in the air: down onto the tray, or back to its stalk after a movement upwards. Not while a finger rests on the glass */
+    let quiet = 0, lastY = scrollY, up = false, fingers = 0; const rest = () => { if (scrollY !== lastY) up = scrollY < lastY; lastY = scrollY; clearTimeout(quiet); const k = place(); if (k > PLACE.give && k < PLACE.still - S(.005)) quiet = setTimeout(() => { if (!riding && !fingers && !glide) land(up) }, 150) };
+    for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, e => { fingers = e.touches.length; if (!fingers) rest() }, { passive: true });
+    hold.addEventListener('pointerdown', e => { if (e.button || e.target.closest('a,button') && !pull.contains(e.target) && !pick.contains(e.target)) return; stop(); id = e.pointerId; x = x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; sure = false; const k = place(); stopAt = STOPS.find(s => s > k + S(.02)) || 1; stopBack = STOPS.filter(s => s < k - S(.02)).pop() || 0 });
     addEventListener('pointermove', e => { if (e.pointerId !== id) return; if (!sure) { if (Math.abs(e.clientX - x0) < 6) return; if (e.pointerType !== 'mouse' && Math.abs(e.clientY - y0) > Math.abs(e.clientX - x0)) { id = null; return } sure = held = true; hold.classList.add('dragging'); try { hold.setPointerCapture(id) } catch { } x = e.clientX }
       const d = (x - e.clientX) * per(), dt = Math.max(1, e.timeStamp - t0); x = e.clientX; t0 = e.timeStamp; v = v * .6 + d / dt * .4; grab(e); by(d) });
-    const endPull = e => { if (e.pointerId !== id) return; id = null; stage.letGo(); hold.classList.remove('dragging'); setTimeout(() => { held = false }, 60); if (sure && e.type === 'pointerup' && e.timeStamp - t0 < 80) roll(); else v = 0 }; addEventListener('pointerup', endPull); addEventListener('pointercancel', endPull); for (const n of ['wheel', 'touchstart', 'keydown']) addEventListener(n, () => { if (glide) stop() }, { passive: true });
-    /* the button pulls the whole flower out, unhurried; any input of the visitor ends it. The button is gone then, so the keyboard goes on from the story */
-    pull.addEventListener('click', () => { if (sure) { sure = false; return } story.focus({ preventScroll: true }); const a = scrollY, b = top + span * (OUT + .01), T = 3800; let t = 0, on = true; const off = () => { on = false }; for (const n of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(n, off, { once: true, passive: true }); const go = n => { if (!on) return; t = t || n; const p = clamp((n - t) / T), e = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; scrollTo({ top: a + (b - a) * e, behavior: 'instant' }); if (p < 1) requestAnimationFrame(go) }; requestAnimationFrame(go) });
-    stage.go(place()); stage.more().then(() => { doc.dataset.all = '1' }, e => { console.warn('no loose slices', e); doc.dataset.all = 'less' }); // the story also works without them: the pile rises by itself
+    const endPull = e => { if (e.pointerId !== id) return; id = null; stage.letGo(); hold.classList.remove('dragging'); setTimeout(() => { held = false }, 60); if (sure && e.type === 'pointerup' && e.timeStamp - t0 < 80) roll(); else { v = 0; if (sure) land() } }; addEventListener('pointerup', endPull); addEventListener('pointercancel', endPull); for (const n of ['wheel', 'touchstart', 'keydown']) addEventListener(n, () => { if (glide) stop() }, { passive: true });
+    /* the buttons do the same without a hand, unhurried. The button is gone then, so the keyboard goes on from the story */
+    const press = (b, steps) => b.addEventListener('click', () => { if (sure) { sure = false; return } story.focus({ preventScroll: true }); ride(steps()) });
+    /* Pull goes on, without a halt, to the place where the next words and the next button stand */
+    press(pull, () => [[3.6, OUT, p => p * p * (2 - p)], [2.4, PLACE.ready, p => 1 - (1 - p) ** 1.5]]); press(pick, () => [[1.7, PLACE.give, p => p * p * (1.6 - .6 * p)], [.62, PLACE.still, even]]);
+    stage.go(place()); rest(); stage.more().then(() => { doc.dataset.all = '1' }, e => { console.warn('a part of the story is missing', e); doc.dataset.all = 'less' }).then(() => cover(stage.k)); // the story also works without them: finished pictures stand in, the pile rises by itself
   }
   doc.dataset.ready = '1';
 } catch (e) { console.error(e); flat() }
