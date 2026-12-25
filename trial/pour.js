@@ -38,7 +38,7 @@ void takeOff(){
 #define instanceMatrix flyPose
 `;
 
-export async function createPour(stage, { count = stage.fine ? 230 : 96, detail = stage.fine ? 'mid' : 'low', seed = 11 } = {}) {
+export async function createPour(stage, { count = stage.fine ? 230 : 108, detail = stage.fine ? 'mid' : 'low', seed = 11 } = {}) {
   const T = stage.T, d = await load(T, detail, { normalUrl: new URL('slice-n.webp', import.meta.url).href }), at = stage.pourAt, B = at.sack.group.position, yaw = at.sack.group.rotation.y, K = d.J.shapes.length;
   let s = seed; const R = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, S = v => (R() * 2 - 1) * v;
 
@@ -53,7 +53,7 @@ export async function createPour(stage, { count = stage.fine ? 230 : 96, detail 
   /* ---------- one slice after the other ---------- */
   /* the colours of the real pale lot, measured in its photo: cream faces, straw, tan, a few light brown; some with a darker edge of skin */
   const COLOURS = [[.42, [.83, .600, .335]], [.80, [.70, .445, .200]], [.93, [.62, .360, .145]], [1, [.47, .260, .105]]], paint = () => { const q = R(), c = COLOURS.find(o => q <= o[0])[1], l = .90 + .22 * R(), w = 1 + S(.10); return [c[0] * l, c[1] * l, c[2] * l * w] };
-  const shape = () => (R() < .55 ? 1 + (R() < .35 ? 1 : 0) : 0) + .52 + .44 * R() ** .8;   // whole part: strength of the skin edge; rest: how narrow
+  const shape = () => (R() < .55 ? 1 + (R() < .35 ? 1 : 0) : 0) + (stage.fine ? .52 + .44 * R() ** .8 : .80 + 0.17 * R() ** .8);   // whole part: strength of the skin edge; rest: how narrow
   const tray = at.tray, TM = new T.Matrix4, lipAt = (t, side) => new T.Vector3(RADIUS * .97, .02, side).applyMatrix4(tray.matrix(t, TM));
   const E = new T.Euler, Q = new T.Quaternion, Q2 = new T.Quaternion, V = new T.Vector3, UP = new T.Vector3(0, 1, 0), tab = d.table.image, NEAR = 5, all = count + NEAR, data = new Float32Array(all * COLS * 4), list = [];
   const low = (k, mir, q) => { let y = 9; for (let i = 0; i < tab.width; i += 2) { const o = (k * tab.width + i) * 4; V.set(tab.data[o], tab.data[o + 1], tab.data[o + 2] * mir).applyQuaternion(q); y = Math.min(y, V.y) } return -y };
@@ -95,7 +95,7 @@ export async function createPour(stage, { count = stage.fine ? 230 : 96, detail 
     const eye = new T.Vector3, f = new T.Vector3, r = new T.Vector3, u = new T.Vector3, X = new T.Vector3;
     for (let i = 0; i < NEAR; i++) {
       const o = own[i], n = count + i; let A, Bn, C, D, size, w = [0, 0, 0]; settle(o.k, o.m ? -1 : 1, o.turn, o.a < .7 ? 0 : Math.PI);
-      const c = CLOSE[i], m = cam(at.start + c[0] * (at.end - at.start)), dt = .15; size = (stage.fine ? .115 : .185) + .03 * o.a; eye.set(m[0], m[1], m[2]); f.set(m[3], m[4], m[5]).sub(eye).normalize(); r.crossVectors(f, UP).normalize(); u.crossVectors(r, f); X.copy(eye).addScaledVector(f, c[3]).addScaledVector(r, c[1]).addScaledVector(u, c[2]);
+      const c = CLOSE[i], m = cam(at.start + c[0] * (at.end - at.start)), dt = .15; size = (stage.fine ? .115 : .135) + .03 * o.a; eye.set(m[0], m[1], m[2]); f.set(m[3], m[4], m[5]).sub(eye).normalize(); r.crossVectors(f, UP).normalize(); u.crossVectors(r, f); X.copy(eye).addScaledVector(f, c[3]).addScaledVector(r, c[1]).addScaledVector(u, c[2]);
       const t0 = c[0] - dt, p0 = lipAt(t0, .06), v = X.clone().sub(p0).divideScalar(dt); v.y += .5 * G * dt; const y1 = low(o.k, o.m ? -1 : 1, Q) * size, T1 = (v.y + Math.sqrt(v.y * v.y + 2 * G * (p0.y - y1))) / G, L = p0.clone().addScaledVector(v, T1); A = [...p0.toArray(), t0]; Bn = [L.x, y1, L.z, t0 + T1]; const h = .05; C = [L.x + v.x * h, y1, L.z + v.z * h, t0 + T1 + h]; D = [...C]; w = [16 + 12 * o.b, 8, 0];
       list[n] = { t0 };
       data.set([...A, ...Bn, ...C, ...D, Q.x, Q.y, Q.z, Q.w, ...new T.Vector3(...o.ax).normalize().toArray(), w[0], w[1], w[2], size, o.k * 2 + o.m, ...o.col, o.sh, .06, .9, 0, 0], n * COLS * 4);

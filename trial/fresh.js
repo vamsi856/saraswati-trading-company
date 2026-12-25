@@ -130,7 +130,7 @@ export async function createFresh(T, { slices: pour, tray, fine = true, count = 
   const detail = pour.detail, d = await load(T, detail), dh = await load(T, 'high', { like: d }), dl = detail === 'low' ? d : await load(T, 'low', { like: d }), K = d.J.shapes.length, COLS = pour.data.length / 4 / (count + pour.close.instanceMatrix.count);
   let s = seed, since = performance.now(); const breathe = () => performance.now() - since < 7 ? null : new Promise(r => { const c = new MessageChannel; c.port1.onmessage = () => { since = performance.now(); r() }; c.port2.postMessage(0) });   // one short task after the other, so that the page keeps moving
   const R = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, S = v => (R() * 2 - 1) * v;
-  const own = i => { const o = (i * COLS + 6) * 4, a = pour.data, n = a[o + 7] % 1; const L = a[o + 2] * long[a[o + 3] >> 1], l = L * .84, k = Math.min(l, .150 + (l - .150) * .45) / L, z = a[o + 2] * k; return { size: z, grow: k, green: a[o + 7] >= 2, k: a[o + 3] >> 1, mir: a[o + 3] % 2 ? -1 : 1, wideF: z * mix(1, n, .25), wideD: z * n } };
+  const own = i => { const o = (i * COLS + 6) * 4, a = pour.data, n = a[o + 7] % 1; const L = a[o + 2] * long[a[o + 3] >> 1], l = L * .84, k = Math.min(l, (fine ? .150 : .162) + (l - (fine ? .150 : .162)) * .45) / L, z = a[o + 2] * k; return { size: z, grow: k, green: a[o + 7] >= 2, k: a[o + 3] >> 1, mir: a[o + 3] % 2 ? -1 : 1, wideF: z * mix(1, n, .25), wideD: z * n } };
   const floats = (a, w, h) => { const t = new T.DataTexture(a, w, h, T.RGBAFormat, T.FloatType); t.needsUpdate = true; return t };
 
   /* ---------- the shapes on the way from fresh to dried ---------- */
@@ -160,7 +160,7 @@ export async function createFresh(T, { slices: pour, tray, fine = true, count = 
   }
   const dry = d.J.shapes.map((_, k) => { const P = []; for (let c = 0; c < GL_.C; c++) for (let r = 0; r <= GL_.R; r++) P.push(GL_.at(k, c, r)); return P });
   /* places for the others: a loose heap, higher in the middle. The first to leave the tray lie next to its lip (+x) */
-  const spots = []; const free = count - CUT; for (let i = 0; i < free; i++) { await breathe(); let best, v = -1; for (let q = 0; q < 5; q++) { const e = .372 * R() ** (fine ? .50 : .56), a = R() * 6.2832, p = [Math.cos(a) * e, Math.sin(a) * e]; let m = 9; for (const o of spots) m = Math.min(m, Math.hypot(o[0] - p[0], o[1] - p[1])); if (m > v) { v = m; best = p } } spots.push(best) }
+  const spots = []; const free = count - CUT; for (let i = 0; i < free; i++) { await breathe(); let best, v = -1; for (let q = 0; q < 5; q++) { const e = (fine ? .372 : .345) * R() ** (fine ? .50 : .56), a = R() * 6.2832, p = [Math.cos(a) * e, Math.sin(a) * e]; let m = 9; for (const o of spots) m = Math.min(m, Math.hypot(o[0] - p[0], o[1] - p[1])); if (m > v) { v = m; best = p } } spots.push(best) }
   spots.sort((a, b) => b[0] - a[0]); for (const p of spots) p[2] = p[0] + S(.16); spots.sort((a, b) => b[2] - a[2]);
   const rest = new Float32Array(count * 16), others = []; for (let i = 0; i < count; i++) if (!taken.has(i)) others.push(i); others.sort((a, b) => pour.list[a].t0 - pour.list[b].t0); others.forEach((id, i) => spots[i].push(id));
   const put = (id, F, D, late) => { if (F[3] * D[3] + F[4] * D[4] + F[5] * D[5] + F[6] * D[6] < 0) for (let i = 3; i < 7; i++) D[i] *= -1; rest.set([F[0], F[1], F[2], late, F[3], F[4], F[5], F[6], D[0], D[1], D[2], own(id).grow, D[3], D[4], D[5], D[6]], id * 16) };

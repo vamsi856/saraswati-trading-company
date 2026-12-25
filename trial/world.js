@@ -189,7 +189,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
   /* ---------- slices ---------- */
   const pourGroup = new T.Group; scene.add(pourGroup);
 
-  const tray = createTray(T, { sun }); tray.mesh.visible = false; scene.add(tray.mesh);
+  const tray = createTray(T, { sun, shade: fine ? 1 : .82 }); tray.mesh.visible = false; scene.add(tray.mesh);
   let branch = null, fresh = null, leafOne = null; const leaf = { bend: 0, picked: 0, fall: 0, shiver: 0, swing: 0, show: 1 }, loopAt = { p: new T.Vector3, t: new T.Vector3, r: 0 }, needleAt = new T.Vector3, beside = new T.Vector3; let jumped = true;
 
   /* when things are in the picture: checked in test.py, their coming and going must never be seen */
