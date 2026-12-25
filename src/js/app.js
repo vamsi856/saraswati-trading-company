@@ -21,11 +21,11 @@
   const m = $('.map'); if (m) $('button', m).onclick = () => { const f = document.createElement('iframe'); f.src = m.dataset.map; f.title = 'Map: Hotel Satkar Gali, Raipur'; f.loading = 'lazy'; m.replaceChildren(f) };
   // enquiry
   const q = $('#quote'); if (q) {
-    const rows = $$('.q-row', q), err = $('.err', q), KG = { kg: 1, quintal: 100, tonne: 1000 }, WRONG = 'Quantity must be a number from 0.01 to 100,000.', tidy = n => +n.toFixed(3);
+    const rows = $$('.q-row', q), err = $('.err', q), KG = { kg: 1, quintal: 100, tonne: 1000 }, WRONG = 'Quantity must be a number from 0.01 to 100,000.', tidy = n => +n.toFixed(3); err.hidden = true; // premium shows it when Send is pressed before this file is here (build.py)
     const badRow = () => rows.find(r => $('[type=checkbox]', r).checked && !$('[type=number]', r).checkValidity());
     const read = () => rows.map(r => ({ p: r.dataset.p, key: $('[type=checkbox]', r).name, on: $('[type=checkbox]', r).checked, n: tidy(+$('[type=number]', r).value || 0), u: $('select', r).value })).filter(x => x.on);
     // The one place the message is written. The paper slip shows it and the send buttons send it.
-    const message = list => { const f = q.elements; return ['Hello Saraswati Trading Company, I would like a price for:', ...list.map(x => `- ${x.p}${x.n ? `: ${x.n} ${x.u}` : ' (quantity to discuss)'}`), f.city.value && 'Delivery city: ' + f.city.value, f.note.value && 'Note: ' + f.note.value, f.who.value && 'Name: ' + f.who.value].filter(Boolean).join('\n') };
+    const message = list => { const f = q.elements; return ['Hello Saraswati Trading Company, I would like a price for:', ...list.map(x => `- ${x.p}${x.n ? `: ${x.n} ${x.u}` : ' (quantity to discuss)'}`), f.use?.value && 'For: ' + f.use.value, f.city.value && 'Delivery city: ' + f.city.value, f.note.value && 'Note: ' + f.note.value, f.who.value && 'Name: ' + f.who.value, ...(window.Leads ? Leads.lines(list) : [])].filter(Boolean).join('\n') };
     const state = window.quoteState = () => { const list = read().map(x => ({ ...x, kg: tidy(x.n * KG[x.u]) })); return { list, kg: tidy(list.reduce((s, x) => s + x.kg, 0)), msg: list.length ? message(list) : '', bad: badRow() ? WRONG : '' } };
     // lines that addToQuote wrote belong to their product: they leave the note when it is unticked, and come back with it. The visitor's own words stay.
     const added = new Map(), note = q.elements.note, linesOf = () => note.value ? note.value.split('\n') : [];
@@ -38,11 +38,13 @@
     const P = new URLSearchParams(location.search), row = rows.find(r => $('[type=checkbox]', r).name === P.get('product'));
     if (row) { $('[type=checkbox]', row).checked = true; const n = tidy(parseFloat(P.get('qty'))); if (n > 0) $('[type=number]', row).value = n; const lot = P.get('lot'); if (/^[A-Za-z ]{3,40}$/.test(lot || '')) q.elements.note.value = lot }
     window.addToQuote = (key, line) => { const r = rows.find(r => $('[type=checkbox]', r).name === key); if (r) $('[type=checkbox]', r).checked = true; if (line && !linesOf().includes(line)) { note.value = [...linesOf(), line].join('\n'); added.set(line, { key, on: true }) } sync() };
+    const link = (mail, list, msg) => mail ? `mailto:${MAIL}?subject=${encodeURIComponent('Price enquiry: ' + list.map(x => x.p).join(', ') + (window.Leads ? ` (${Leads.ref()})` : ''))}&body=${encodeURIComponent(msg)}` : `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
     q.onsubmit = e => { e.preventDefault(); const list = read(), bad = badRow();
       if (!list.length || bad) { err.textContent = bad ? WRONG : 'Tick at least one product first.'; err.hidden = false; const f = $(bad ? '[type=number]' : '[type=checkbox]', bad || rows[0]); (bad || rows[0]).after(err); err.id = 'q-err'; rows.forEach(r => $$('input', r).forEach(i => { i.removeAttribute('aria-describedby'); i.removeAttribute('aria-invalid') })); f.setAttribute('aria-describedby', 'q-err'); if (bad) f.setAttribute('aria-invalid', 'true'); f.focus(); return }
       const msg = message(list);
-      const mail = e.submitter?.dataset.via === 'mail', url = mail ? `mailto:${MAIL}?subject=${encodeURIComponent('Price enquiry: ' + list.map(x => x.p).join(', '))}&body=${encodeURIComponent(msg)}` : `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
+      const mail = e.submitter?.dataset.via === 'mail', url = link(mail, list, msg);
       if (mail) location.href = url; else window.open(url, '_blank', 'noopener');
+      if (window.Leads) return Leads.ready(mail, link); // premium says more (leads.js)
       let after = $('.after', q); if (!after) { after = document.createElement('p'); after.className = 'after'; after.setAttribute('role', 'status'); q.append(after) }
       const a = document.createElement('a'), k = document.createElement('button'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = mail ? 'Open email again' : 'Open WhatsApp'; k.type = 'button'; k.className = 'btn alt'; k.textContent = 'Copy message';
       k.onclick = () => navigator.clipboard.writeText(msg).then(() => k.textContent = 'Copied', () => k.textContent = 'Could not copy'); after.replaceChildren('Nothing opened? ', a, ' ', k) };

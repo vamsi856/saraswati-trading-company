@@ -42,6 +42,10 @@ PRODUCTS = [
       ask=["Which seed the cake should come from","Feed or manure","Cake, broken pieces or meal","Quantity and delivery city"],
       uses=["Cattle feed","Organic manure","Feed mixing"]),
 ]
+# premium form: what the buyer may add, and what happens to it
+USES = ["Grinding","Selling on","Animal feed","Manure","Not sure yet"]
+FORM_NOTE = "WhatsApp or email opens with this message ready, and you press Send. This site does not store it. We use your details only to answer you."
+HI_NOTE = "WhatsApp में संदेश तैयार मिलेगा। Send आपको खुद दबाना है। यह साइट उसे सेव नहीं करती। आपकी जानकारी सिर्फ़ आपको जवाब देने के लिए है।"
 FAQ = [
  ("What is amchoor?","Amchoor is green, unripe mango that has been sliced and dried. Ground up, it becomes the sour powder used in chaat, dals and spice blends."),
  ("Will I get exactly what is in the photos?","Farm and forest produce changes from lot to lot. Ask us for a photo or video of the lot that is available now before you decide."),

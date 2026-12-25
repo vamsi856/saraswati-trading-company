@@ -13,6 +13,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s, *a): pass
 
 
+http.server.ThreadingHTTPServer.request_queue_size = 64  # a busy computer must not refuse a file
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=root))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{srv.server_port}/premium/"

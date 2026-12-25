@@ -42,7 +42,7 @@
   const lay = $('#contact.lay'), layStage = $('#lay-stage'), slot = $('#lay-slot');
   const D = 1400, ATLAS = 'gl/atlas.webp', URL3 = 'https://cdn.jsdelivr.net/npm/three@0.188.0/+esm';
   // scroll lengths in svh, see the table in the spec
-  const LEN = () => S.phone ? { a: 110, b: 200, c: 60, d: 80, pan: 46, hand: [4, 56] } : { a: 140, b: 220, c: 70, d: 100, pan: 54, hand: [5, 78] };
+  const LEN = () => S.phone ? { a: 110, b: 200, c: 60, d: 308, first: 56, each: 36, pan: 46, hand: [4, 56] } : { a: 140, b: 220, c: 70, d: 308, first: 70, each: 34, pan: 54, hand: [5, 78] };   // d = the first pile + seven more, one for every `each` of scroll; the sum is the height of .heap in premium.css
 
   /* ---------- the still page: for good when 3D cannot run, or only while the phone lies on its side ---------- */
   const places = l => [0, l.a, l.a + l.b, l.a + l.b + l.c, l.a + l.b + l.c + l.d]; // where each scene starts, in svh
@@ -72,7 +72,7 @@
     // nobody scrolled in between: back to the very same moment. Otherwise to the scene that was being read
     const l = LEN(), a = places(l), k = now ? NAMES.findIndex(n => stations[n] === now.at) : -1;
     if (from && (!now || now === from || Math.abs(now.y - y) < innerHeight * .15)) goto_(from.at === heap ? heapTop() + lerp(a[from.i], a[from.i + 1], from.f) * svh() : topOf(from.at) + scrollY - from.top);
-    else if (k >= 0) goto_(heapTop() + [0, l.a + l.b * .3, a[3] + l.d * .35][k] * svh()); else now?.at.scrollIntoView({ behavior: 'instant' });
+    else if (k >= 0) goto_(heapTop() + [0, l.a + l.b * .3, a[3] + l.first * .5][k] * svh()); else now?.at.scrollIntoView({ behavior: 'instant' });
     const typing = now?.at.id === 'order' && document.activeElement; if (typing && typing.closest('#quote')) typing.scrollIntoView({ block: 'center', behavior: 'instant' }); // the field in use stays in view
     S.measure(); S.snap(); dirty = true; if (was) dispatchEvent(new CustomEvent('table-ready')); else if (got) try { begin(got) } catch (e) { console.warn('table:', e); still('could not start') } else setTimeout(() => ready || nap || still('took too long'), 9000);
     wide = innerWidth; remember(); // so that a quick second turn starts from here
@@ -80,7 +80,9 @@
 
   /* ---------- links into the pinned part ---------- */
   const heapTop = () => heap.getBoundingClientRect().top + scrollY, svh = () => stage.offsetHeight / 100, progress = () => (scrollY - heapTop()) / svh();
-  function toSamples(focus) { const l = LEN(); scrollTo({ top: heapTop() + (l.a + l.b + l.c + l.d * .35) * svh(), behavior: 'instant' }); if (focus) { const h = $('h2', stations.lots); h.tabIndex = -1; h.style.outline = 'none'; let n = 0; (function f() { h.focus({ preventScroll: true }); if (document.activeElement !== h && n++ < 90) requestAnimationFrame(f) })() } }
+  // the place in the scroll that belongs to pile k (0 = the one that is raked together). here: only if the piles are in front and this is not its place already
+  const toPile = (k, here) => { if (dead) return; const l = LEN(), u = progress() - l.a - l.b - l.c; if (here && (u < -l.c * .4 || u > l.d + 50 || (k ? Math.abs(u - l.first - (k - .5) * l.each) < l.each * .55 : u < l.first))) return; scrollTo({ top: heapTop() + (l.a + l.b + l.c + (k ? l.first + (k - .5) * l.each : l.first * .5)) * svh(), behavior: 'instant' }); S.snap() };
+  function toSamples(focus) { const l = LEN(); scrollTo({ top: heapTop() + (l.a + l.b + l.c + l.first * .5) * svh(), behavior: 'instant' }); if (focus) { const h = $('h2', stations.lots); h.tabIndex = -1; h.style.outline = 'none'; let n = 0; (function f() { h.focus({ preventScroll: true }); if (document.activeElement !== h && n++ < 90) requestAnimationFrame(f) })() } }
   addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (dead || !a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.pathname !== location.pathname || a.origin !== location.origin) return;
     if (a.hash === '#samples') { e.preventDefault(); if (location.hash !== '#samples') history.pushState(null, '', '#samples'); toSamples(true) }
     else if (a.hash === '#heap') reheap = true });
@@ -338,7 +340,7 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
   }
   let pickNear = false; const gap = () => H + Math.max(H * .22, heapX?.over || 0); // far enough that no slice of the heap hangs into the next station
   function compose(dt, t) {
-    const tall = S.phone || W / H < .9, l = LEN(), v = vNow = heapP * (l.a + l.b + l.c + l.d), y = smooth(map(v, l.a - l.pan, l.a)) + smooth(map(v, l.a + l.b + 2, l.a + l.b + (tall ? l.c * .4 : l.c - 4))); camY = y * gap(); lenNow = l; shared.rake = map(v, l.a + l.b, l.a + l.b + l.c);
+    const tall = S.phone || W / H < .9, l = LEN(), v = vNow = heapP * (l.a + l.b + l.c + l.d), y = smooth(map(v, l.a - l.pan, l.a)) + smooth(map(v, l.a + l.b + 2, l.a + l.b + (tall ? l.c * .4 : l.c - 4))); camY = y * gap(); lenNow = l; shared.rake = map(v, l.a + l.b, l.a + l.b + l.c); shared.tour = progress() - l.a - l.b - l.c; shared.first = l.first; shared.each = l.each;   // tour: how far into the piles, from the page itself and not smoothed, so a jump passes no other pile
     // while the rake works the words stand still and change over in place: the rake never crosses them (it works beside them, or on upright screens comes up from below)
     const rk = shared.rake, mid = rk > 0 && rk < 1, turn = tall ? .30 : .45;
     if (!pickNear && (camY > gap() * .4 || v > l.a * .7)) { pickNear = true; stage.querySelector('.picker')?.classList.add('near') }
@@ -352,7 +354,7 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
   let lenNow = null;
   addEventListener('resize', () => { if (dead || !lenNow || !(heapP > 0 && heapP < 1)) return; const a = places(lenNow), b = places(LEN()), i = Math.max(0, Math.min(3, a.findIndex((x, k) => vNow < a[k + 1]))); scrollTo({ top: heapTop() + lerp(b[i], b[i + 1], (vNow - a[i]) / (a[i + 1] - a[i])) * svh(), behavior: 'instant' }) });
   // Tab or a screen reader reached a control of a scene that is not in front: bring that scene in
-  stage.addEventListener('focusin', e => { const s = e.target.closest('.station'), l = LEN(); if (dead || !s || s.classList.contains('on')) return; scrollTo({ top: heapTop() + ({ sweep: 0, dry: l.a + l.b * .3, lots: l.a + l.b + l.c + l.d * .35 })[s.dataset.s] * svh(), behavior: 'instant' }) });
+  stage.addEventListener('focusin', e => { const s = e.target.closest('.station'), l = LEN(); if (dead || !s || s.classList.contains('on')) return; scrollTo({ top: heapTop() + ({ sweep: 0, dry: l.a + l.b * .3, lots: l.a + l.b + l.c + l.first * .5 })[s.dataset.s] * svh(), behavior: 'instant' }) });
   let lastY = -1; function draw(scene = mainScene) { const y = scene === mainScene ? camY : 0; cam.position.set(W / 2, -(y + H / 2), D); cam.lookAt(W / 2, -(y + H / 2), 0); renderer.render(scene, cam); lastY = y; dirty = false; frames++ }
   let frames = 0; function heapTick(dt, t) { if (dead) return; if (home !== stage) { const r = heap.getBoundingClientRect(); if (r.bottom < -innerHeight * .1) return; place(stage) } compose(dt, t); if (dirty || Math.abs(lastY - camY) > .01) { draw(); watch() } else streak = 0 }
   function layTick(dt) { if (dead) return; const r = lay.getBoundingClientRect(); if (home !== layStage) { if (r.top > innerHeight * 1.15) return; place(layStage) } layX.frame(dt, layP); if (dirty) { draw(layScene); watch() } else streak = 0 }
@@ -371,5 +373,5 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
     const end = type => e => { if (!down || e.pointerId !== down.id) return; const d = down, [x, y] = at(e); down = null; cv.classList.remove('held'); const tap = type === 'up' && d.far < 8 && performance.now() - d.t < 450; if (d.who === 'sweep') { u().on = false; if (tap) { used(); heapX.tap(x, y) } else heapX.tidy() } else { send(type, e, x, y); if (tap) send('tap', e, x, y) } };
     cv.addEventListener('pointerup', end('up')); cv.addEventListener('pointercancel', end('cancel')); cv.addEventListener('pointerleave', () => { if (!down) u().on = false });
   }
-  window.Table = { get ready() { return ready }, still: () => still('asked'), reset: () => heapX?.reset(), ground(r, g, b) { if (!ready || !T) return; clear.setRGB(r / 255, g / 255, b / 255); renderer.setClearColor(clear, 1); dirty = true }, state: () => ({ ready, dead, frames, level, dpr, camY, front, v: vNow, home: home.id, cover: heapX?.cover, done: heapX?.done, awake: heapX?.awake, flower: heapX?.flower, wall: heapX?.wall, flood: layX?.flood, laid: layX?.items.map(s => s.petal), items: layX?.items.map(s => [s.x, s.y, s.a]), geo: layX?.geo, W, H, calls: renderer?.info.render.calls, plugins: Object.keys(plug) }), seat: n => layX.seat(n) };
+  window.Table = { get ready() { return ready }, toPile, still: () => still('asked'), reset: () => heapX?.reset(), ground(r, g, b) { if (!ready || !T) return; clear.setRGB(r / 255, g / 255, b / 255); renderer.setClearColor(clear, 1); dirty = true }, state: () => ({ ready, dead, frames, level, dpr, camY, front, v: vNow, home: home.id, cover: heapX?.cover, done: heapX?.done, awake: heapX?.awake, flower: heapX?.flower, wall: heapX?.wall, flood: layX?.flood, laid: layX?.items.map(s => s.petal), items: layX?.items.map(s => [s.x, s.y, s.a]), geo: layX?.geo, W, H, calls: renderer?.info.render.calls, plugins: Object.keys(plug) }), seat: n => layX.seat(n) };
 })();

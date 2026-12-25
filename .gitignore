@@ -4,3 +4,8 @@ src/PREMIUM-SPEC.md
 src/IMPROVEMENTS.md
 # test pictures left in the project root
 /*.jpg
+# work in progress, not published yet
+src/PREMIUM-STORY.md
+src/story3d/
+# private kit for the owner
+owner-kit/

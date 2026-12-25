@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 root,out,w,h=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]);os.makedirs(out,exist_ok=True);touch=w<1000
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 64  # a busy computer must not refuse a file
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(H,directory=root));threading.Thread(target=srv.serve_forever,daemon=True).start();bad=[]
 with sync_playwright() as p:
     b=p.chromium.launch(channel="chrome",args=["--use-angle=d3d11","--ignore-gpu-blocklist","--enable-gpu"])

@@ -11,6 +11,8 @@ def wa(msg):
     from urllib.parse import quote
     return f"https://wa.me/{CO['wa']}?text={quote(msg)}"
 HELLO=wa("Hello Saraswati Trading Company, I would like a price for: ")
+HELLO_HI=wa("नमस्ते, मुझे भाव जानना है: ")
+def key(site,k): return f' data-key="{k}"' if site=="premium" else ""  # leads.js: which product a plain WhatsApp link asks for
 def pic(root,key,alt,sizes,cls="",eager=False):
     ws=sorted(int(f.rsplit("-",1)[1][:-5]) for f in os.listdir(IMG) if f.rsplit("-",1)[0]==key)
     dim={w:Image.open(f"{IMG}{key}-{w}.webp").size for w in ws}; m=ws[1] if len(ws)>2 else ws[0]
@@ -83,7 +85,7 @@ def header(site,root,path,lang="en"):
 def footer(site,root,lang="en"):
     hi=lang=="hi"
     links="" if site=="basic" else f'<p><a href="{root}amchoor/">Amchoor</a><a href="{root}tamarind/">Tamarind</a><a href="{root}oilcakes/">Oilcakes</a><a href="{root}samples/">Samples</a><a href="{root}contact/">Contact</a><a href="{root}catalogue.pdf">Catalogue (PDF)</a></p>'
-    bar=f'<div class="bar"><a href="tel:{CO["tel"]}">{"कॉल करें" if hi else "Call"}</a><a href="{HELLO}" rel="noopener">WhatsApp</a></div>'
+    bar=f'<div class="bar"><a href="tel:{CO["tel"]}">{"कॉल करें" if hi else "Call"}</a><a href="{HELLO_HI if hi and site=="premium" else HELLO}" rel="noopener">WhatsApp</a></div>'
     return f'''<footer class="foot"><div class="foot-in"><div><p><a href="tel:{CO["tel"]}">{CO["phone"]}</a><a href="mailto:{CO["email"]}">{CO["email"]}</a></p><p>{CO["street"]}, {CO["city"]}, {CO["state"]}</p></div>{links}</div>
 <div class="sign" aria-hidden="true">{flower()}<span>Saraswati</span></div><p class="copy">© 2026 {CO["name"]}</p></footer>{bar}'''
 def steps(): return '<ol class="steps">'+"".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a,b in STEPS)+"</ol>"
@@ -91,13 +93,19 @@ def faqs(): return '<div class="faq">'+"".join(f"<details><summary>{e(q)}</summa
 def lots(root,items=SAMPLES,tag="div"):
     return "".join(f'<figure class="lot" data-tone="{t}">{pic(root,k,f"Pile of amchoor: {n.lower()}","(max-width:700px) 46vw, 23vw")}<figcaption><b>{n}</b><span>{d}</span></figcaption></figure>' for k,n,d,t in items)
 def contact_lines(): return f'''<dl class="lines"><div><dt>Call or WhatsApp</dt><dd><a href="tel:{CO["tel"]}">{CO["phone"]}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{CO["email"]}">{CO["email"]}</a></dd></div><div><dt>Address</dt><dd><a href="{MAP}" rel="noopener">{CO["street"]}, {CO["city"]}, {CO["state"]}</a></dd></div></dl>'''
-def quote():
+def quote(site="business"):
     rows="".join(f'''<fieldset class="q-row" data-p="{p["name"]}"><legend class="vh">{p["name"]}</legend><label class="tick"><input type="checkbox" name="{p["key"]}"><span>{p["name"]}</span></label><label class="qty"><span class="vh">{p["name"]} quantity</span><input type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="Quantity" disabled></label><label class="unit"><span class="vh">{p["name"]} unit</span><select disabled><option>kg</option><option>quintal</option><option>tonne</option></select></label></fieldset>''' for p in PRODUCTS)
-    return f'''<form class="quote" id="quote" novalidate><div class="q-rows">{rows}</div><p class="err" role="alert" hidden></p>
-<div class="two"><label>Your name<input name="who" autocomplete="name" maxlength="80"></label><label>Delivery city<input name="city" autocomplete="address-level2" maxlength="80"></label></div>
-<label>Anything else?<textarea name="note" rows="3" maxlength="500" placeholder="Colour, cut, packing"></textarea></label>
+    more=site=="premium"; name=lambda l,c="": f'<label{c}>{l}<input name="who" autocomplete="name" maxlength="80"></label>'; city='<label>Delivery city<input name="city" autocomplete="address-level2" maxlength="80"></label>'
+    note='<label>Anything else?<textarea name="note" rows="3" maxlength="500" placeholder="Colour, cut, packing"></textarea></label>'
+    if more: note=note.replace('rows="3"','rows="2"')
+    use=f'<label>What is it for?<select name="use"><option value="">Optional</option>{"".join(f"<option>{u}</option>" for u in USES)}</select></label>'
+    fields=f'<div class="two">{city}{use}</div>\n{note}\n{name("Your name (optional)",' class="who"')}' if more else f'<div class="two">{name("Your name")}{city}</div>\n{note}'
+    # Send pressed before app.js is here (it then takes over): without this the browser would put name, city and note into the address of this site
+    late=f""" onsubmit="const m=this.querySelector('.err');m.textContent='The form is still loading. Please try again, or call {CO['phone']}.';this.querySelector('.acts').before(m);m.hidden=false;return false\""""
+    return f'''<form class="quote" id="quote" novalidate{late if more else ""}><div class="q-rows">{rows}</div><p class="err" role="alert" hidden></p>
+{fields}
 <div class="acts"><button class="btn" type="submit" data-via="wa">Send on WhatsApp</button><button class="btn alt" type="submit" data-via="mail">Send by email</button></div>
-<p class="note">Your message opens in WhatsApp or email, ready to send. This site does not store it.</p><noscript><style>.quote .q-rows,.quote .two,.quote>label,.quote .acts,.quote .note{{display:none}}</style><p>Please call {CO["phone"]} or email {CO["email"]}.</p></noscript></form>'''
+<p class="note">{FORM_NOTE if more else 'Your message opens in WhatsApp or email, ready to send. This site does not store it.'}</p><noscript><style>.quote .q-rows,.quote .two,.quote>label,.quote .acts,.quote .note{{display:none}}</style><p>Please call {CO["phone"]} or email {CO["email"]}.</p></noscript></form>'''
 def art(root,p,sizes="50vw",eager=False):
     return pic(root,"light","Pile of light brown amchoor slices",sizes,"art",eager) if p["key"]=="amchoor" else ART[p["key"]]
 # the forms a buyer chooses between, drawn (premium only). The choice goes into the note of the order form
@@ -111,7 +119,7 @@ def forms(k):
 def inner(site,js):
     for p in PRODUCTS:
         k=p["key"];r="../"
-        body=f'''<section class="p-hero f-{k}"><div><h1>{p["name"]}</h1><p class="lead">{p["lead"]}</p><div class="acts"><a class="btn" href="../contact/?product={k}">Ask for a price</a><a class="btn alt" href="{wa(f"Hello, I would like a price for {p['name'].lower()}. Quantity: ")}" rel="noopener">WhatsApp</a></div></div><div class="p-art">{hero(k) if site=="premium" and k in FORMS else art(r,p,"(max-width:800px) 92vw, 50vw",True)}</div></section>
+        body=f'''<section class="p-hero f-{k}"><div><h1>{p["name"]}</h1><p class="lead">{p["lead"]}</p><div class="acts"><a class="btn" href="../contact/?product={k}">Ask for a price</a><a class="btn alt" href="{wa(f"Hello, I would like a price for {p['name'].lower()}. Quantity: ")}" rel="noopener"{key(site,k)}>WhatsApp</a></div></div><div class="p-art">{hero(k) if site=="premium" and k in FORMS else art(r,p,"(max-width:800px) 92vw, 50vw",True)}</div></section>
 <section class="sec split"><h2>{ {"amchoor":"From green mango to dry slice","tamarind":"What is inside the pod","oilcakes":"What oilcake is"}[k]}</h2><div class="prose">{"".join(f"<p>{x}</p>" for x in p["about"])}</div></section>
 '''
         if site=="premium" and k in FORMS: body+=forms(k)
@@ -127,7 +135,7 @@ def inner(site,js):
 <dialog class="zoom" aria-label="Sample photo"><button type="button" class="btn">Close</button><img alt=""><p></p></dialog>'''
     page(site,"samples/","Amchoor samples: photos and videos | Saraswati","Photos and videos of eight amchoor samples from Saraswati Trading Company, Raipur. Compare colour and cut, then ask for today's price.",body,"inner",crumbs=[("Home",""),("Samples","samples/")],js=js)
     body=f'''<section class="c-head"><h1>Ask for a price</h1><p class="lead">Tick what you need, add a quantity, and send it to {CO["person"]}.</p></section>
-<section class="c-grid">{'<div class="scale-box" id="scale-box"></div>' if site=="premium" else ""}<div>{quote()}</div><aside><h2>Talk to {CO["person"].split()[0]}</h2>{contact_lines()}<div class="map" data-map="{e(MAP_EMBED)}"><button class="btn" type="button">Show the map</button></div></aside></section>
+<section class="c-grid">{'<div class="scale-box" id="scale-box"></div>' if site=="premium" else ""}<div>{quote(site)}</div><aside><h2>Talk to {CO["person"].split()[0]}</h2>{contact_lines()}<div class="map" data-map="{e(MAP_EMBED)}"><button class="btn" type="button">Show the map</button></div></aside></section>
 <section class="sec split"><h2>About the company</h2><div class="prose"><p>{CO["name"]} trades forest and farm produce from Raipur, the capital of Chhattisgarh. We deal in amchoor, tamarind and oilcakes.</p><p>{CO["person"]} is your contact for enquiries.</p></div></section>
 <section class="sec split"><h2>Common questions</h2>{faqs()}</section>'''
     page(site,"contact/","Contact and price enquiry | Saraswati Trading Company","Get a price for amchoor, tamarind or oilcakes. Call or WhatsApp +91 89591 90161, or visit Hotel Satkar Gali, Raipur, Chhattisgarh.",body,"inner",crumbs=[("Home",""),("Contact","contact/")],js=js,faq=True)
@@ -139,8 +147,8 @@ def inner(site,js):
         page(site,"list/","Plain list of products and contact details | Saraswati","Amchoor, tamarind and oilcakes from Saraswati Trading Company, Raipur, as one plain list, with phone, WhatsApp, email and address.",body,"inner",crumbs=[("Home",""),("List","list/")],js=js)
     HL={"amchoor":"कच्चे, हरे आम की सुखाई हुई फाँकें।","tamarind":"सांभर, चटनी और रसम की खटास।","oilcakes":"बीज से तेल निकालने के बाद बची खली।"}
     body=f'''<section class="p-hero f-amchoor"><div><h1>रायपुर से अमचूर, इमली और खली</h1><p class="lead">सरस्वती ट्रेडिंग कंपनी वन उपज का व्यापार करती है। आज का भाव फोन या WhatsApp पर पूछें।</p><div class="acts"><a class="btn" href="{wa("नमस्ते, मुझे भाव जानना है: ")}" rel="noopener">WhatsApp करें</a><a class="btn alt" href="tel:{CO["tel"]}">कॉल करें</a></div></div><div class="p-art">{pic("../","golden","अमचूर की सुनहरी भूरी फाँकों का ढेर","(max-width:800px) 92vw, 50vw","art",True)}</div></section>
-<section class="sec others"><h2>हमारे उत्पाद</h2><div>{"".join(f'<a class="f-{p["key"]}" href="{wa("नमस्ते, मुझे "+p["hi"]+" का भाव जानना है। मात्रा: ")}" rel="noopener"><b>{p["hi"]}</b><span>{HL[p["key"]]}</span></a>' for p in PRODUCTS)}</div></section>
-<section class="tell"><div><h2>भाव कैसे पूछें</h2><ul><li>उत्पाद का नाम बताएँ</li><li>मात्रा बताएँ</li><li>शहर बताएँ जहाँ माल चाहिए</li><li>मौजूदा माल की फोटो या वीडियो माँगें</li></ul></div><div><h2>संपर्क</h2><ul><li>रौनक अग्रवाल</li><li><a href="tel:{CO["tel"]}">{CO["phone"]}</a></li><li>होटल सत्कार गली, रायपुर, छत्तीसगढ़</li></ul></div></section>'''
+<section class="sec others"><h2>हमारे उत्पाद</h2><div>{"".join(f'<a class="f-{p["key"]}" href="{wa("नमस्ते, मुझे "+p["hi"]+" का भाव जानना है। मात्रा: ")}" rel="noopener"{key(site,p["key"])}><b>{p["hi"]}</b><span>{HL[p["key"]]}</span></a>' for p in PRODUCTS)}</div></section>
+<section class="tell"><div><h2>भाव कैसे पूछें</h2><ul><li>उत्पाद का नाम बताएँ</li><li>मात्रा बताएँ</li><li>शहर बताएँ जहाँ माल चाहिए</li><li>मौजूदा माल की फोटो या वीडियो माँगें</li></ul>{f'<p class="note">{HI_NOTE}</p>' if site=="premium" else ""}</div><div><h2>संपर्क</h2><ul><li>रौनक अग्रवाल</li><li><a href="tel:{CO["tel"]}">{CO["phone"]}</a></li><li>होटल सत्कार गली, रायपुर, छत्तीसगढ़</li></ul></div></section>'''
     page(site,"hi/","अमचूर, इमली और खली, रायपुर | सरस्वती ट्रेडिंग कंपनी","रायपुर, छत्तीसगढ़ से अमचूर, इमली और खली। आज का भाव जानने के लिए +91 89591 90161 पर कॉल या WhatsApp करें।",body,"inner hindi",lang="hi",js=js,alt=True)
 def common(site,js=()):
     d=f"{ROOT}/{site}"
@@ -167,7 +175,7 @@ if __name__=="__main__":
     if "basic" in only: homes.basic(); notfound("basic"); common("basic")
     B=("app.js",)
     if "business" in only: homes.business(B); inner("business",B); notfound("business",B); common("business",B)
-    P=("engine.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js","story.js","choices.js","arrive.js","along.js","heads.js","slip.js")
+    P=("engine.js","leads.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js","story.js","choices.js","arrive.js","along.js","heads.js","slip.js")
     if "premium" in only: homes.premium(P); inner("premium",P); notfound("premium",P); common("premium",P)
     homes.chooser(); write(ROOT+"/.nojekyll","")
     for site in only:

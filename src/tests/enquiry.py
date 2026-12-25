@@ -3,6 +3,7 @@ import sys,threading,functools,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 64  # a busy computer must not refuse a file
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(H,directory=sys.argv[1]));threading.Thread(target=srv.serve_forever,daemon=True).start()
 U=f"http://127.0.0.1:{srv.server_port}/{sys.argv[2]}/"
 with sync_playwright() as p:

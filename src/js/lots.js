@@ -33,11 +33,17 @@
   const DIM = { light: [900, 654], golden: [900, 701], red: [900, 614], pale: [659, 900], dark: [900, 641], broad: [813, 900], mixed: [900, 786], halves: [848, 900] };
   let cur = Math.max(0, radios.findIndex(r => r.checked)), turn = -cur, tool = 'lamp', gl = null;
 
+  // Live, the scroll goes round the flower: one pile after the other, both ways. Choosing a petal moves the page to the place of its pile, so the two never disagree.
+  const FIRST = cur, say = v => $('.lot-cap').setAttribute('aria-live', v); let at_ = 0, up = false;
+  function tour(u, first, each, get) { if (!(u >= 0)) u = 0; const edge = k => first + (k - 1) * each, slack = each * .06;
+    while (at_ < N - 1 && u > edge(at_ + 1) + slack) at_++; while (at_ > 0 && u < edge(at_) - slack) at_--;
+    const i = (FIRST + at_) % N; if (i === cur) return; const o = get(i); if (!o.ok) return void o.wait.then(() => gl?.wake(), () => {}); say('off'); select(i) }   // name and picture change together: a pile that is still loading is not announced
+
   /* ---- picker: the flower turns until the chosen petal is on top ---- */
   function petals() { pick.style.setProperty('--turn', turn * 45 + 'deg'); radios.forEach((r, i) => r.parentNode.style.setProperty('--k', (((i + turn) % 2) + 2) % 2 ? .8 : 1)) }
   function select(i) { i = ((i % N) + N) % N; if (i === cur) return; let d = ((i - cur) % N + N) % N; if (d > N / 2) d -= N; turn -= d; cur = i; radios[i].checked = true; petals();
     $('#lot-n').textContent = radios[i].dataset.n; $('#lot-d').textContent = radios[i].dataset.d; swapImg(); gl?.swap(i) }
-  pick.dataset.bleed = ''; radios.forEach((r, i) => r.addEventListener('change', () => r.checked && select(i))); petals();
+  pick.dataset.bleed = ''; radios.forEach((r, i) => r.addEventListener('change', () => { if (!r.checked) return; say('polite'); select(i); if (live) window.Table?.toPile((i - FIRST + N) % N) })); petals();
   function swapImg() { const k = keys[cur], [w, h] = DIM[k]; if (gl?.ready) img.removeAttribute('srcset'); else img.srcset = img.srcset.replace(/img\/[a-z]+-/g, `img/${k}-`);
     img.src = `img/${k}-900.webp`; img.width = w; img.height = h; img.alt = 'Pile of amchoor: ' + radios[cur].dataset.n.toLowerCase(); still?.redraw(); if (dg) { dg.el.dataset.w = ''; big(k); img.decode?.().catch(() => {}).then(() => dg.refresh()) } }
 
@@ -86,8 +92,9 @@
         return c.map(([x, y]) => [b.left - s.left + r[0] + r[2] * x / m.w, b.top - s.top + r[1] + r[3] * y / m.h]) }
       for (let i = 0; i < n; i++) { const a = i * 2.39996, q = Math.sqrt((i + .5) / n) * .43; o.push([b.left - s.left + r[0] + r[2] * (.5 + Math.cos(a) * q), b.top - s.top + r[1] + r[3] * (.5 + Math.sin(a) * q)]) } return o } };
   if (!live) return; setTool('lamp'); let kept = null; // while the still page shows, plain photos; a table that wakes up again gets its own functions back
-  addEventListener('table-still', () => { const no = () => {}; if (!gl || kept) return; kept = { ...gl }; Object.assign(gl, { ready: false, swap: no, wake: no, first: no, sharp: no, get: no }) });
-  addEventListener('table-ready', () => { if (!kept) return; Object.assign(gl, kept, { ready: kept.ready || gl.ready }); kept = null; gl.measure(); gl.swap(cur); gl.wake() });
+  addEventListener('table-still', () => { up = false; const no = () => {}; if (!gl || kept) return; kept = { ...gl }; Object.assign(gl, { ready: false, swap: no, wake: no, first: no, sharp: no, get: no }) });
+  addEventListener('table-ready', () => { up = true; window.Table.toPile((cur - FIRST + N) % N, true); if (!kept) return;   // chosen on the still page, or before the table was there: the scroll goes to that pile, not the pile back to the scroll
+     Object.assign(gl, kept, { ready: kept.ready || gl.ready }); kept = null; gl.measure(); gl.swap(cur); gl.wake() });
 
   const VERT = `precision highp float;in vec3 position;uniform mat4 projectionMatrix,modelViewMatrix;uniform vec4 uQ;out vec2 P;void main(){P=uQ.xy+position.xy*uQ.zw;gl_Position=projectionMatrix*modelViewMatrix*vec4(P,0.,1.);}`;
   const COMMON = `precision highp float;in vec2 P;out vec4 O;uniform vec4 uA,uB;uniform float uT,uV,uLamp,uIA,uIB;uniform vec2 uDir,uL;uniform sampler2D tA,tB,tShade,hA,hB;
@@ -162,7 +169,7 @@
       const trace = () => ctx.load && Promise.resolve(new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `gl/relief-${keys[cur]}.webp` })).then(i => { const w = 120, h = Math.round(120 * i.naturalHeight / i.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(i, 0, 0, w, h); const d = q.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h), f = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4] > 36; let size = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f(x, y) && f(x - 4, y) && f(x + 4, y) && f(x, y - 4) && f(x, y + 4)) { a[y * w + x] = 1; size++ } window.Lots.outline = { w, h, in: a, size }; gl.wake() }, () => {});
       gl.first = () => { if (gl.asked) return; gl.asked = true; trace(); get(cur).wait.then(() => { S.a = S.b = cur; gl.ready = true; st.classList.add('lots-gl'); gl.wake() }, () => { gl.asked = false }) };
-      window.Stage.scene($('#heap'), v => { if (v > .3) gl.first() });
+      window.Stage.scene($('#heap'), v => { if (v > .2) gl.first() });
       [S.lx, S.ly] = [S.tx, S.ty] = gl.mid(); [S.gx, S.gy] = [S.gtx, S.gty] = gl.mid();
     },
     frame(ctx, p, dt, t) {
@@ -170,13 +177,14 @@
       let busy = false; S.pan = ctx.pan || 0; const base = rv ?? clamp(ctx.rake === undefined ? p / .4 : (ctx.phone || ctx.W / ctx.H < .9 ? (ctx.rake - .62) / .36 : (ctx.rake - .4) / .58));
       // touching anything before the pile is complete finishes it, so no control is ever dead
       if (base < .3) S.full = 0; if (S.full && S.fill < 1) { S.fill = Math.min(1, Math.max(S.fill, base) + dt / .45); busy = true } else if (!S.full) S.fill = 0; const V = U.uV.value = Math.max(base, S.fill); table.m.visible = pile.m.visible = V > 0; if (V <= 0) { glass.m.visible = false; return }
+      if (up && (V >= 1 || cur !== FIRST)) tour(ctx.tour, ctx.first, ctx.each, gl.get);   // before the first pile is whole there is only the first pile
       // swap
       if (S.t < 1) { S.t = Math.min(1, S.t + dt / .95 * S.speed); busy = true; if (S.t >= 1) { S.speed = 1; gl.tidy(); if (S.next !== null && S.next !== S.b) { const n = S.next; S.next = null; gl.swap(n) } } }
       // scrolling carries the lamp across once, until the visitor takes it
       const moved = Math.abs(p - S.lastP) > .0004; S.lastP = p; if (moved) S.seen = t; const [mx, my] = gl.mid(), sw = S.box[2];
       if (S.drag !== 'lamp') { S.want = 0;
         if (S.sweep >= 0) { S.sweep += dt / 1.5; const s = S.sweep; if (s >= 1) S.sweep = -1; else { S.want = 1; S.tx = mx + sw * (s * 1.3 - .65); S.ty = my - S.box[3] * .5 * Math.sin(s * Math.PI) } busy = true }
-        else if (!S.touched && V >= 1 && t - S.seen < .18 && p > .46 && p < .94) { const s = (p - .46) / .48; S.want = 1; S.tx = mx + sw * (s * 1.3 - .65); S.ty = my - S.box[3] * .5 * Math.sin(s * Math.PI); busy = true } }
+        else if (!S.touched && V >= 1 && t - S.seen < .18 && ctx.tour > ctx.first * .12 && ctx.tour < ctx.first) { const s = (ctx.tour / ctx.first - .12) / .88; S.want = 1; S.tx = mx + sw * (s * 1.3 - .65); S.ty = my - S.box[3] * .5 * Math.sin(s * Math.PI); busy = true } }
       if (V < 1) { S.want = 0; if (S.sweep > 0) S.sweep = 0 } else if (!gl.near) { gl.near = true; gl.get(cur + 1); gl.get(cur - 1) } const L0 = S.lamp; S.lamp = S.want ? Math.min(1, S.lamp + dt / .16) : Math.max(0, S.lamp - dt / .3); if (S.lamp > 0 || L0 !== S.lamp) busy = true; if ((S.lamp > 0) !== (L0 > 0)) st.classList.toggle('lamping', S.lamp > 0);
       if (L0 === 0) { S.lx = S.tx; S.ly = S.ty } const f = 1 - Math.exp(-dt * 18); S.lx += (S.tx - S.lx) * f; S.ly += (S.ty - S.ly) * f;
       // the shadow swings away from the lamp and comes home to the table's own sun

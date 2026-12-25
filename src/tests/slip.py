@@ -8,6 +8,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s, *a): pass
 
 
+http.server.ThreadingHTTPServer.request_queue_size = 64  # a busy computer must not refuse a file
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=sys.argv[1]))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{srv.server_port}/premium/"
@@ -23,7 +24,7 @@ HELP = """(() => { const $ = s => document.querySelector(s); window.cls = 0; win
  window.stepped = look => { const F = mine(); F.forEach(a => a.pause()); const end = Math.max(0, ...F.map(len)), out = []; for (let t = 0; t < end + 10; t += 10) { F.forEach(a => a.currentTime = Math.min(t, len(a) - .01)); out.push(look(t)) } F.forEach(a => a.finish()); return { end: Math.round(end), out } };
  // a new note: where the paper ends, what is shown of it and where the line below it stands (px below the slot)
  window.noted = v => { const f = $('[name=note]'), top = () => $('.slip-win').getBoundingClientRect().top, edge = () => Math.round($('.slip-sheet:not(.slip-shade)').getBoundingClientRect().bottom - top()), before = edge(); f.value = v; f.dispatchEvent(new Event('input', { bubbles: true }));
-  const heads = document.querySelectorAll('.slip-head').length, first = Math.min(...mine().filter(a => a.effect.target.className === 'slip-ink').map(a => a.effect.getTiming().delay)), L = [...document.querySelectorAll('.slip-line')], name = L.find(l => l.textContent.startsWith('Name:')), ink = L.filter(l => l !== name).map(l => l.querySelector('.slip-ink'));
+  const heads = document.querySelectorAll('.slip-head').length, first = Math.min(...mine().filter(a => a.effect.target.className === 'slip-ink').map(a => a.effect.getTiming().delay)), L = [...document.querySelectorAll('.slip-line')], name = L.find(l => l.textContent.startsWith('Name:')), ink = L.filter(l => l !== name && !/^(Ref|Found you through): /.test(l.textContent)).map(l => l.querySelector('.slip-ink'));
   const r = stepped(() => { let low = -1e4; for (const i of ink) { const b = i.getBoundingClientRect(), c = getComputedStyle(i).clipPath, n = c.startsWith('inset') ? parseFloat(c.slice(6).split(' ')[2]) : c.startsWith('polygon') ? b.height - parseFloat(c.split(' ').pop()) + 3 : 0; if (b.height - n > 0) low = Math.max(low, b.bottom - Math.max(0, n)) } return [edge(), Math.round(low - top()), name ? Math.round(name.getBoundingClientRect().top - top()) : 0] }); return { before, heads, first, ...r } } })()"""
 LINES = "\n".join(f"{i}. dry slices, light colour, bags of 25 kg" for i in range(1, 26))
 FIVE = ("We need dry and clean material without seed for our masala factory in Nagpur, packed in 25 kg bags. " * 5).strip()
