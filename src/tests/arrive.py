@@ -160,6 +160,13 @@ with sync_playwright() as p:
             pg.context.close()
 
     if "b" in PART:
+        for size in (PHONE, DESK):  # a header picture that has already failed when the script starts: its words stand straight, where the picture would be
+            pg = new(size, "**/gl/cake.webp")
+            pg.goto(U + "oilcakes/", wait_until="load")
+            pg.wait_for_timeout(1500)
+            t = pg.evaluate("() => { const e = document.querySelector('.p-art .art'), s = getComputedStyle(e); return [e.naturalWidth, s.transform, s.translate, s.rotate, s.scale] }")
+            ok(t == [0, "none", "none", "none", "none"], f"{size['width']} wide: words of a missing header picture stand straight", t)
+            pg.context.close()
         # 5a. stopping with a group just inside the window: it comes, nothing stays empty
         for size, name in ((PHONE, "phone"), (DESK, "desktop")):
             pg = new(size)

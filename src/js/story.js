@@ -138,7 +138,7 @@
     // the fruit, or what is left of it
     const fall = land < 1 ? 1 - Math.max(0, land) ** 2 : 0, came = clamp(land * 5), up = fall * 1.15 + fruit.h, mk = sm * (1 + up * .62), mr = fruit.r - fall * .20, gone = CUTS.filter(v => p > v).length, my = -MY * sm;
     if (gone < N) {
-      const sh = 1 + up * 3.2, al = (1 - clamp(fall * .75)) * (1 - .5 * fruit.h), far = 40 * sm * (sh - 1), big = mk * (1 + fall * .15); g.globalCompositeOperation = 'lighter';
+      const sh = 1 + up * 3.2, al = came * (1 - clamp(fall * .75)) * (1 - .5 * fruit.h), far = 40 * sm * (sh - 1), big = mk * (1 + fall * .15); g.globalCompositeOperation = 'lighter';
       if (!gone) { const [x, y] = rot(T.u0 + T.w / 2, T.v0 + T.h / 2, ART.cut + mr); shade(fullDark, x * mk + SUN[0] * far, y * mk + my + SUN[1] * far, ART.cut + mr, T.w, T.h, al, big, big) }
       else for (let k = gone; k < N; k++) { const [a, b, u0, u1] = ART.slabs[k], [x, y] = rot((u0 + u1) / 2, (a + b) / 2, ART.cut + mr); shade(slabDark[k], x * mk + SUN[0] * far, y * mk + my + SUN[1] * far, ART.cut + mr, u1 - u0, b - a, al, mk, mk) }
       g.globalCompositeOperation = 'source-over' }

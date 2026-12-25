@@ -218,6 +218,17 @@ with sync_playwright() as pw:
             pg.wait_for_timeout(16)
         landing(pg, f"{w}x{h}, calm", h - (56 if w <= 800 else 0))
         pg.context.close()
+    for size in (PHONE, DESK) if PART == "land" else ():  # somebody who stops to read above the stage sees white paper, not the shadow of a mango that is not there
+        pg = fresh(size)
+        top, _ = pg.evaluate(PLACE)
+        seen = []
+        for k in (.72, .6, .52, .47):
+            pg.evaluate("y => scrollTo({top: y, behavior: 'instant'})", top - size["height"] * k)
+            pg.wait_for_timeout(700)
+            seen.append((k, state(pg)["land"], pg.evaluate("() => [...document.querySelectorAll('.story canvas')].filter(c => c.width).reduce((n, c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) n += d[i] > 2; return n }, 0)")))
+        wait = [s for s in seen if s[1] < 0]
+        ok(len(wait) > 1 and not any(s[2] for s in wait), f"{size['width']} wide: nothing is painted before the mango comes", seen)
+        pg.context.close()
     if PART == "land":  # stopping with half of the stage in view must not leave it empty
         pg = fresh(DESK)
         top, _ = pg.evaluate(PLACE)

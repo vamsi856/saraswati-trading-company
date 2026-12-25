@@ -83,7 +83,7 @@
     if (from && im.src.includes('/gl/') && 'CSSViewTransitionRule' in window && new URL(from).pathname === home) { own?.cancel(); im.style.animation = 'none'; return void jump(430, 260) }
     if (!own) return;
     const go = () => { const t = own.currentTime || 0; if (t > HIT - 40) return; const h = parseFloat(getComputedStyle(im).getPropertyValue('--fall')) || 50; shade(box, im, h, own, HIT); jump(HIT - t, 420) };
-    if (im.complete && im.naturalWidth) go(); else { own.pause(); own.currentTime = 0; const on = () => { own.play(); scrollY < 60 ? go() : own.finish() }; im.addEventListener('load', on, { once: true }); im.addEventListener('error', on, { once: true }) }   // a slow line: it falls when it is there
+    if (im.complete) im.naturalWidth ? go() : own.finish(); else { own.pause(); own.currentTime = 0; const on = () => { own.play(); scrollY < 60 ? go() : own.finish() }; im.addEventListener('load', on, { once: true }); im.addEventListener('error', on, { once: true }) }   // a slow line: it falls when it is there
   }
   // the shadow of the picture while it is off the ground: the same outline, dark, soft and further away the higher it is.
   // It is made from a tiny copy decoded beside the main thread; if that comes too late, the picture falls without it
