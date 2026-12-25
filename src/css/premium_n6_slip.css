@@ -1,0 +1,20 @@
+/* The order slip as paper from a machine (slip.js adds the class fed; without it the slip looks as before).
+   The sheet and its shadow are layers under the words. The shadow is the scale's: flat, to the lower right. */
+.fed .slip-win{position:relative;overflow:visible;clip-path:polygon(-2px 0,100% 0,100% 5px,calc(100% + 24px) 33px,calc(100% + 24px) calc(100% + 40px),-2px calc(100% + 40px))} /* the slanted corner: the shadow starts at the slot */
+.fed .paper.paper{background:none;-webkit-mask:none;mask:none;transform:none;transition:none;--zig:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg)}
+.slip-roll{position:relative;isolation:isolate}
+.slip-sheet{position:absolute;z-index:-1;inset:-266px -24px -34px;background:#fff;-webkit-mask:var(--zig) 50%/14px 100%;mask:var(--zig) 50%/14px 100%}.c-grid .slip-sheet{background:var(--table)}
+.slip-shade.slip-shade{background:var(--ink);opacity:.09;transform:translate(4px,6px)}
+.c-grid .slip-shade.slip-shade{background:var(--ink);opacity:.13}
+.fed.wait .slip-roll{transform:translateY(calc(-100% - 90px))}
+/* one line while it is being printed */
+.slip-line{display:inline-block;position:relative;max-width:100%;vertical-align:top}.slip-ink{display:inline-block;max-width:100%;vertical-align:top}
+.slip-head{position:absolute;inset:0;opacity:0;pointer-events:none}.slip-head::before{content:"";position:absolute;left:0;top:2px;height:23px;width:7px;border-radius:3.5px;background:var(--ink)}
+/* torn off: teeth along both edges, and a strip of the next sheet stays in the slot */
+.slip-stub{display:none;position:absolute;inset:0 0 auto;height:18px;background:#fff;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}.c-grid .slip-stub{background:var(--table)}
+.fed.off{position:relative;z-index:5}.off .slip-stub{display:block}.fed.off .slip-win{clip-path:none}.fed.off .paper{pointer-events:none}
+.off .slip-roll{transform-origin:100% -10px}
+.off .slip-sheet{-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) calc(50% + 7px) 251px/14px calc(50% - 124px) repeat-x,var(--zig) 50% 100%/14px calc(50% - 124px) repeat-x;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) calc(50% + 7px) 251px/14px calc(50% - 124px) repeat-x,var(--zig) 50% 100%/14px calc(50% - 124px) repeat-x} /* 251px down: where the paper is torn. Same box, so nothing counts as moved */
+.fed.sent .slip-roll{opacity:0}
+@media(max-width:800px){.slip-sheet{inset-inline:-18px}}
+@media print{.fed .slip-roll,.fed.wait .slip-roll,.fed.sent .slip-roll{transform:none!important;opacity:1!important}.slip-ink{clip-path:none!important}}

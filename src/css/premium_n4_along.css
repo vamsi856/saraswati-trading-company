@@ -1,0 +1,11 @@
+/* The slice that comes along (along.js). It lies above everything of the page, takes no click, and its box has no size. */
+.along{position:absolute;left:0;top:0;width:0;height:0;z-index:13;pointer-events:none}.along[hidden],.along-patch[hidden]{display:none}
+.along i{position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2);width:var(--w);height:var(--h);background:url(gl/along-slice.webp) 0 0/100% 300%}
+.along i:first-child{background-position:0 100%}.along i:last-child{background-position:0 50%}
+/* its place in the last scene, empty until it has landed: a patch of the table over the canvas, under the words */
+.along-patch{position:absolute;left:0;top:0;z-index:1;background:var(--table);pointer-events:none}
+/* the grip of the slice that is still on its way lets a finger through */
+.lay-grip.along-away{pointer-events:none}
+/* the row it lies on: the small slice in front of the question is jolted, and falls back with the curve it has already */
+.faq details.along-on:not([open])>summary::before{transform:translateY(-4px) rotate(9deg)}
+@media print{.along,.along-patch{display:none}.faq details{transform:none!important}}

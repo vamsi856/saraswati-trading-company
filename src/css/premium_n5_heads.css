@@ -1,0 +1,8 @@
+/* Headlines that act (heads.js). At rest nothing here applies: the copy made of letters exists only while something moves. */
+.home :is(.s-dry,.pull,.break,.weigh) h2{position:relative}
+.hd-on{color:transparent}
+.hd{position:absolute;inset:0;color:var(--ink);pointer-events:none;user-select:none;-webkit-user-select:none}
+.hd i{position:absolute;font-style:normal;white-space:pre;transform-origin:50% 74%}.hd .hd-sh{opacity:0}
+/* the colour of a well dried slice, 6:1 on the table */
+.hd-over{color:#8C4508}.hd-over i{opacity:0}
+@media print{.hd{display:none}.hd-on{color:inherit}}

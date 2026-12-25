@@ -167,7 +167,7 @@ if __name__=="__main__":
     if "basic" in only: homes.basic(); notfound("basic"); common("basic")
     B=("app.js",)
     if "business" in only: homes.business(B); inner("business",B); notfound("business",B); common("business",B)
-    P=("engine.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js","story.js","choices.js","arrive.js")
+    P=("engine.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js","story.js","choices.js","arrive.js","along.js","heads.js","slip.js")
     if "premium" in only: homes.premium(P); inner("premium",P); notfound("premium",P); common("premium",P)
     homes.chooser(); write(ROOT+"/.nojekyll","")
     for site in only:
