@@ -34,4 +34,15 @@ with sync_playwright() as p:
         else: print("Pull button not shown here (still page), not tested")
         pg.set_viewport_size({"width":390,"height":844})
         pg.goto(U+"samples/");pg.locator(".lot button").first.click();pg.click("text=Ask about this one");pg.wait_for_url("**/contact/**");assert pg.input_value("[name=note]")=="Light brown slices"
+        # phone: the empty scale scrolls away; loaded, it becomes the strip on the way down, the full scale on the way up, and the bar comes back
+        m=b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True).new_page();m.set_default_timeout(8000)
+        for page in ("","contact/"):
+            m.goto(U+page);m.wait_for_timeout(900);m.evaluate("scrollTo(0,0)");Y=m.evaluate("document.querySelector('#scale-box').getBoundingClientRect().top+scrollY")
+            at=lambda y:(m.evaluate("y=>scrollTo({top:y,behavior:'instant'})",y),m.wait_for_timeout(350),m.evaluate("[document.querySelector('#scale-box').classList.contains('strip'),document.documentElement.classList.contains('weighing'),Math.round(document.querySelector('.scale-total').getBoundingClientRect().bottom),Math.round(document.querySelector('.top').getBoundingClientRect().top)]"))[2]
+            assert at(Y+450)[0]==False and at(Y+450)[2]<0,("an empty scale leaves",page,at(Y+450))
+            at(Y-60);m.check("[name=amchoor]");m.fill("[data-p=Amchoor] input[type=number]","750");m.evaluate("document.activeElement.blur()")
+            r=at(Y+500);assert r[0] and r[1] and 100<r[2]<140,("strip on the way down",page,r)
+            r=at(Y-60);assert not r[0] and not r[1],("full scale on the way up",page,r)
+            at(Y+500);r=at(0);assert not r[1] and r[3]==0,("the bar is back at the top",page,r)
+            m.evaluate("document.querySelector('[name=amchoor]').click()")
     b.close();print(sys.argv[2],"visitor flow OK")

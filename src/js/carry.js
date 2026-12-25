@@ -14,7 +14,7 @@
 
   let g = {}, w = 0, last = null, colour = '';
   function measure() {
-    const m = main.getBoundingClientRect(), at = e => { const r = e.getBoundingClientRect(); return { x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height } }, b = at($('#cake-box')), pan = $('.scale-pan', order), k = pan ? at(pan) : null;
+    const m = main.getBoundingClientRect(), at = e => { const r = e.getBoundingClientRect(); return { x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height } }, b = at($('#cake-box')), pan = $('.scale-pan', order), k = !pan ? null : g.pan && $('.scale-box.strip,.scale-box.line') ? g.pan : at(pan);
     g = { off: m.top + scrollY, tops: STEPS.map(([e]) => at(e).y), cake: b, pan: k, text: S.phone ? 1e5 : at($('.words', cake)).x, vh: innerHeight, W: m.width }; w = S.phone ? 74 : 118; const f = w / ART[2]; shell.style.width = w + 'px'; shell.style.height = ART[3] * f + 'px';
     for (const i of shell.children) { i.style.backgroundSize = 2048 * f + 'px auto'; i.style.backgroundPosition = `${-ART[0] * f}px ${-ART[1] * f}px` } shell.children[0].style.translate = `${w * .05}px ${w * .07}px`; last = null }
   measure(); new ResizeObserver(measure).observe(main); addEventListener('load', measure);

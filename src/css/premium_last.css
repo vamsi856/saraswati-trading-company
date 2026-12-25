@@ -60,12 +60,20 @@ html{background:var(--table)}.inner{background:#fff}.live .home{background:none}
 @media(max-width:800px){
  .weigh.weigh{padding-top:0}.bar{transition:transform .25s var(--ease)}.ordering .bar{transform:translateY(101%)}
  .q-row{grid-template-columns:minmax(0,146px) minmax(0,1fr) 92px;gap:8px}.q-row .tick{grid-column:auto;gap:10px;font-size:21px}.q-row :is(input:not([type=checkbox]),select){padding-inline:10px}
- .scale-box::before,.scale-in,.scale-total{transition:transform .25s var(--ease)}.scale-in{transform-origin:50% 0}
- .scale-box.small::before{transform:scaleY(.67)}.scale-box.small .scale-in{transform:scale(.58)}.scale-box.small .scale-total{transform:translateY(-16svh)}
- .scale-box.line::before,.scale-box.line .scale-in,.scale-box.line .scale-total{transition:none;transform:none}
+ /* the slim strip: 15svh high, the loaded scale at the left, its total beside it. The mini scale is one big button for the pan */
+ .scale-in{transform-origin:50% 0}.scale-box.strip:not(.line){clip-path:inset(0 0 calc(100% - 15svh))}.scale-box.strip:not(.line) .scale-in{transform:translate(calc(var(--cell)/2 - 50vw),1svh) scale(.36)}
+ .scale-box.strip:not(.line)::after{content:"";position:absolute;inset:calc(15svh - 3px) 0 auto;height:3px;background:var(--ink)}
+ .scale-box.strip:not(.line) .scale-total{left:var(--cell);top:0;bottom:auto;height:15svh;display:flex;flex-direction:column;justify-content:center;text-align:left;white-space:normal;padding:0 16px;font-size:clamp(18px,5.4vw,24px);line-height:1.2}
+ .scale-box.strip:not(.line) .scale-total i{display:none}.scale-box.strip:not(.line) .scale-total b{display:block;font-size:16px;font-weight:500;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .scale-box.strip:not(.line) .scale-pan::after{content:"";position:absolute;inset:-60px 0 -260px}.scale-box.strip:not(.line) .scale-pan:focus-visible{outline-width:8px;outline-offset:6px}
+ html:is(.weighing,:has(.scale-box.line)) .top:not(:focus-within):not(:has(nav.open)){transform:translateY(-101%)}
 }
+@media(max-width:300px){.scale-box.strip:not(.line) .scale-total b,.scale-total i{display:none}.scale-box.strip:not(.line) .scale-total{font-size:14px;padding:0 8px}}
 @media(min-width:801px) and (max-width:1000px){.q-row{gap:8px}.q-row :is(input:not([type=checkbox]),select){padding-inline:9px;font-size:17px}}
+@media(min-width:351px) and (max-width:430px){.q-row{grid-template-columns:minmax(0,132px) minmax(0,1fr) 88px}.q-row :is(input:not([type=checkbox]),select){font-size:17px;padding-inline:8px}}
 @media(max-width:350px){.q-row{grid-template-columns:minmax(0,122px) minmax(0,1fr) 82px}.q-row .tick{font-size:18px;gap:7px}.q-row input:not([type=checkbox]),.q-row select{font-size:16px;padding-inline:7px}}
+
+@media(max-width:300px){.q-row{grid-template-columns:minmax(0,1fr) 82px}.q-row .tick{grid-column:1/-1}}
 
 /* ---- the last scene: the one instruction lies on the flower ---- */
 @media(min-width:801px){.live .lay .words{position:static}.live .lay .words>*{position:relative;z-index:3}

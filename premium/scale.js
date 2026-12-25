@@ -118,7 +118,7 @@
     /* words */
     let sayT; const kgText = k => k >= 1000 ? `${(k / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })} tonne${k === 1000 ? '' : 's'}` : `${k.toLocaleString('en-US')} kg`;
     let active = null; const rowOf = k => $(`[type=checkbox][name="${k}"]`, q)?.closest('.q-row'), nameOf = k => rowOf(k).dataset.p;
-    function words(d) { const t = !d.list.length ? 'Nothing on the pan yet' : d.kg > 0 ? 'Total ' + kgText(d.kg) + ', dial up to ' + kgText(rangeFor(d.kg)) : box.classList.contains('used') ? 'Add a quantity' : 'Add a quantity or press the pan'; total.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => { if (live.textContent !== t) live.textContent = d.list.length ? t : '' }, 700);
+    function words(d) { const t = !d.list.length ? 'Nothing on the pan yet' : d.kg > 0 ? 'Total ' + kgText(d.kg) + ', dial up to ' + kgText(rangeFor(d.kg)) : box.classList.contains('used') ? 'Add a quantity' : 'Add a quantity or press the pan'; const [t1, t2] = t.split(', dial'); total.innerHTML = t2 ? `<span>${t1}</span><i>, dial${t2}</i><b hidden>${d.list.map(x => nameOf(x.key)).join(', ')}</b>` : `<span>${t}</span>`; total.classList.toggle('long', t.length > 42); clearTimeout(sayT); sayT = setTimeout(() => { if (live.textContent !== t) live.textContent = d.list.length ? t : '' }, 700);
       box.classList.toggle('has', !!d.list.length); $$('.q-row', q).forEach(r => r.classList.toggle('active', !!active && r === rowOf(active)));
       btn.setAttribute('aria-label', active ? `Add ${nextStep().toLocaleString('en-US')} ${unit()} of ${nameOf(active)}` : 'Press the pan') }
     const field = () => $('[type=number]', rowOf(active)), unit = () => $('select', rowOf(active)).value, KG = { kg: 1, quintal: 100, tonne: 1000 };
@@ -146,11 +146,29 @@
       const grow = paper.offsetHeight - h0; if (grow > 4) { paper.getAnimations().forEach(a => a.cancel()); const n = Math.max(2, Math.round(grow / 9)); paper.animate([{ transform: `translateY(${-grow}px)` }, { transform: 'none' }], { duration: Math.min(900, n * 34), easing: `steps(${n})` }) } }
     q.addEventListener('submit', () => { const d = window.quoteState(); if (d.msg && !d.bad) el.classList.add('torn') });
 
-    /* phone: the scale stays above the form, and becomes one line while the keyboard is open */
+    /* phone: an empty scale scrolls away with the page. Once something is on it, it stays as a slim strip above the form (class strip),
+       and becomes one line while the keyboard is open (class line) */
     const vv = window.visualViewport, typing = () => q.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox]),textarea');
-    const fit = () => { const open = S.phone && typing() && (!vv || innerHeight - vv.height > 140 || screen.height - vv.height > 330 && vv.height < 480); box.classList.toggle('line', open); box.style.setProperty('--vt', open && vv ? Math.max(0, vv.offsetTop) + 'px' : '0px') };
-    // once there is a number on the dial and the form is being read, the scale steps back; the call bar leaves while the form is in view
-    const slim = () => { box.classList.toggle('small', S.phone && st.kg > 0 && box.parentNode.getBoundingClientRect().top < -40 && box.getBoundingClientRect().top < 2) }; addEventListener('scroll', slim, { passive: true }); addEventListener('quote', slim);
+    const fit = () => { const open = S.phone && list.length > 0 && typing() && (!vv || innerHeight - vv.height > 140 || screen.height - vv.height > 330 && vv.height < 480); box.classList.toggle('line', open); box.style.setProperty('--vt', open && vv ? Math.max(0, vv.offsetTop) + 'px' : '0px') };
+    // the call bar leaves while the form is in view
+    /* The full scale scrolls away like anything else; when only its last edge is left, the strip takes that place, so nothing jumps.
+       A first tick while the pan is already out of sight brings the strip at once (early), so the goods are seen to land.
+       It goes again when the form has passed. While it shows, html.weighing keeps the site's own bar clear of it. */
+    const EDGE = .15, home_ = box.parentNode, panGone = () => home_.getBoundingClientRect().top < innerHeight * -.12; let early = false;
+    function slim() {
+      const h = box.offsetHeight, p = home_.getBoundingClientRect(), last = p.top < innerHeight * EDGE - h; if (last || !panGone() || !list.length) early = false;
+      const on = S.phone && list.length > 0 && (last || early) && q.getBoundingClientRect().bottom > innerHeight * EDGE;
+      box.classList.toggle('strip', on); document.documentElement.classList.toggle('weighing', on && p.bottom > h);
+    }
+    addEventListener('scroll', slim, { passive: true });
+    addEventListener('resize', () => requestAnimationFrame(() => { slim(); fit() }));
+    // first product ticked after the scale has gone: the strip drops in from above, and the ticked row moves clear of it if it lies underneath
+    let had = false;
+    addEventListener('quote', e => {
+      const has = list.length > 0, came = has && !had && S.phone && !e.detail.auto; had = has; if (came && panGone()) early = true; slim(); fit(); if (!came || !box.classList.contains('strip') || box.classList.contains('line')) return;
+      if (!calm()) box.animate([{ transform: 'translateY(-16svh)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      const r = active && rowOf(active)?.getBoundingClientRect(), low = innerHeight * EDGE + 16; if (r && r.top < low) scrollBy({ top: r.top - low, behavior: calm() ? 'instant' : 'smooth' });
+    });
     new IntersectionObserver(([e]) => document.documentElement.classList.toggle('ordering', e.isIntersecting), { rootMargin: '-45% 0px -45% 0px' }).observe(q);
     vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); q.addEventListener('focusin', fit); q.addEventListener('focusout', () => setTimeout(fit, 60));
     const view = () => { const p = matchMedia('(max-width: 800px)').matches, vb = p ? [0, 26, 640, 700] : [0, 0, 640, H]; svg.setAttribute('viewBox', vb.join(' ')); $('.scale-in', box).style.aspectRatio = vb[2] + '/' + vb[3]; btn.style.top = (210 - vb[1]) / vb[3] * 100 + '%'; btn.style.height = 116 / vb[3] * 100 + '%'; $('.scale-tip', box).style.top = (352 - vb[1]) / vb[3] * 100 + '%' };

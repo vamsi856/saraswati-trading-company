@@ -29,9 +29,11 @@
     const state = window.quoteState = () => { const list = read().map(x => ({ ...x, kg: tidy(x.n * KG[x.u]) })); return { list, kg: tidy(list.reduce((s, x) => s + x.kg, 0)), msg: list.length ? message(list) : '', bad: badRow() ? WRONG : '' } };
     // lines that addToQuote wrote belong to their product: they leave the note when it is unticked, and come back with it. The visitor's own words stay.
     const added = new Map(), note = q.elements.note, linesOf = () => note.value ? note.value.split('\n') : [];
-    const sync = () => { rows.forEach(r => { const on = $('[type=checkbox]', r).checked, k = $('[type=checkbox]', r).name; $('[type=number]', r).disabled = $('select', r).disabled = !on;
+    // after Back the browser refills the boxes, but not disabled ones: they stay open until it has done so (pageshow)
+    let filling = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    const sync = auto => { rows.forEach(r => { const on = $('[type=checkbox]', r).checked, k = $('[type=checkbox]', r).name; $('[type=number]', r).disabled = $('select', r).disabled = !on && !filling;
         for (const [t, a] of added) if (a.key === k && a.on !== on) { const l = linesOf(), i = l.indexOf(t); if (on) { if (i < 0) l.push(t); a.on = true } else { if (i >= 0) l.splice(i, 1); else { added.delete(t); continue } a.on = false } note.value = l.join('\n') } });
-      const detail = state(); if (detail.list.length && !detail.bad && !err.hidden) { err.hidden = true; $$('[aria-describedby]', q).forEach(i => { i.removeAttribute('aria-describedby'); i.removeAttribute('aria-invalid') }) } dispatchEvent(new CustomEvent('quote', { detail })) };
+      const detail = { ...state(), auto: auto === true }; if (detail.list.length && !detail.bad && !err.hidden) { err.hidden = true; $$('[aria-describedby]', q).forEach(i => { i.removeAttribute('aria-describedby'); i.removeAttribute('aria-invalid') }) } dispatchEvent(new CustomEvent('quote', { detail })) };
     q.addEventListener('input', sync);
     const P = new URLSearchParams(location.search), row = rows.find(r => $('[type=checkbox]', r).name === P.get('product'));
     if (row) { $('[type=checkbox]', row).checked = true; const n = tidy(parseFloat(P.get('qty'))); if (n > 0) $('[type=number]', row).value = n; const lot = P.get('lot'); if (/^[A-Za-z ]{3,40}$/.test(lot || '')) q.elements.note.value = lot }
@@ -44,7 +46,7 @@
       let after = $('.after', q); if (!after) { after = document.createElement('p'); after.className = 'after'; after.setAttribute('role', 'status'); q.append(after) }
       const a = document.createElement('a'), k = document.createElement('button'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = mail ? 'Open email again' : 'Open WhatsApp'; k.type = 'button'; k.className = 'btn alt'; k.textContent = 'Copy message';
       k.onclick = () => navigator.clipboard.writeText(msg).then(() => k.textContent = 'Copied', () => k.textContent = 'Could not copy'); after.replaceChildren('Nothing opened? ', a, ' ', k) };
-    sync() }
+    sync(); addEventListener('pageshow', () => setTimeout(() => { filling = false; sync(true) })) }
   // quiet entrances
   if (!calm && !$('#heap') && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' });
     $$('.sec h2,.lot,.steps li,.tell li,.range a>*,.others a,.watch>div>*,.contact>*,.vids>div>*,.faq details,.prose p').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) return; el.classList.add('rise'); el.style.setProperty('--d', Math.min(5, [...el.parentNode.children].indexOf(el)) * 70 + 'ms'); io.observe(el) }) }
