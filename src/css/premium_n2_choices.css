@@ -1,0 +1,8 @@
+/* The forms act out their difference (choices.js). The canvas lies over the picture, under the words, and takes no taps.
+   Classes come from the script only: .can-act on the section once it can play, .acting on a card while its canvas stands in for the picture. */
+.forms a{position:relative}.forms a>:is(b,span,i){position:relative;z-index:1}
+.forms .act{position:absolute;z-index:0;max-width:none;pointer-events:none}.forms .act[hidden]{display:none}
+.forms .acting img{opacity:0}
+@media(hover:hover){.forms.can-act a:hover img{transform:none}}
+@media print{.forms .act{display:none}.forms .acting img{opacity:1}}
+@media(prefers-reduced-motion:reduce){.forms .act{display:none}.forms .acting img{opacity:1}}

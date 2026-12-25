@@ -1,0 +1,12 @@
+/* ---- amchoor: from green mango to dry slice. Plain rules are the finished still row; .run (story_part.py, story.js) is the held scene ---- */
+.story{position:relative;margin-block:calc(var(--gap)*-.45) calc(var(--gap)*-.25)}
+.story-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,48px);align-items:center;padding-inline:var(--m)}.story-in img{display:block;width:100%;height:auto}
+.story-in canvas{display:none}
+@media(max-width:560px){.story-in{grid-template-columns:repeat(2,minmax(0,1fr))}.story-in img:first-of-type{grid-column:1/-1;width:74%;margin:auto}}
+@media screen{
+ .story.run{height:285svh;overflow-anchor:none;pointer-events:none}.story.run .story-in{position:sticky;top:0;height:100svh;overflow:clip;align-content:center}
+ .story.run:not(.late) img{display:none}
+ .story.run:not(.late) canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+}
+/* phones: the picture is lower than the window, so the words before and the heading after move into its empty edges */
+@media screen and (max-width:800px){.story.run{height:265svh;margin-block:calc(var(--gap)*-.45 - max(0px,25svh - 27vw)) calc(var(--gap)*-.25 - max(0px,50svh - 68vw))}}

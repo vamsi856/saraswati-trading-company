@@ -115,6 +115,7 @@ def inner(site,js):
 <section class="sec split"><h2>{ {"amchoor":"From green mango to dry slice","tamarind":"What is inside the pod","oilcakes":"What oilcake is"}[k]}</h2><div class="prose">{"".join(f"<p>{x}</p>" for x in p["about"])}</div></section>
 '''
         if site=="premium" and k in FORMS: body+=forms(k)
+        if site=="premium" and k=="amchoor": body+=story_part.story(r)
         if k=="amchoor": body+=f'<section class="sec"><h2>Amchoor we have photographed</h2><div class="lots four">{lots(r,SAMPLES[:4])}</div><p class="more"><a class="btn alt" href="../samples/">See all samples and videos</a></p></section>'
         body+=f'''<section class="tell"><div><h2>What to tell us</h2><ul>{"".join(f"<li>{x}</li>" for x in p["ask"])}</ul></div><div><h2>Used for</h2><ul>{"".join(f"<li>{x}</li>" for x in p["uses"])}</ul></div></section>
 <section class="sec others"><h2>We also trade</h2><div>{"".join(f'<a class="f-{o["key"]}" href="../{o["key"]}/"><b>{o["name"]}</b><span>{o["line"]}</span></a>' for o in PRODUCTS if o is not p)}</div></section>'''
@@ -160,13 +161,13 @@ def common(site,js=()):
     write(d+"/robots.txt",f"User-agent: *\nAllow: /\nSitemap: {BASE}{site}/sitemap.xml\n")
 def notfound(site,js=()):
     page(site,"404.html","Page not found | Saraswati Trading Company","This page does not exist.",'<section class="nf"><h1>This page is not here</h1><p class="lead">The address may have changed. Go back to the home page, or call us.</p><a class="btn" href="./" data-home>Go to the home page</a></section>'.replace('href="./"',f'href="/{BASE.split("/",3)[3]}{site}/"'),"inner",js=js,noindex=True)
-import homes
+import homes,story_part
 if __name__=="__main__":
     only=sys.argv[1:] or ["basic","business","premium"]
     if "basic" in only: homes.basic(); notfound("basic"); common("basic")
     B=("app.js",)
     if "business" in only: homes.business(B); inner("business",B); notfound("business",B); common("business",B)
-    P=("engine.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js")
+    P=("engine.js","app.js","table.js","dry.js","lots.js","tamarind.js","cake.js","scale.js","carry.js","story.js","choices.js","arrive.js")
     if "premium" in only: homes.premium(P); inner("premium",P); notfound("premium",P); common("premium",P)
     homes.chooser(); write(ROOT+"/.nojekyll","")
     for site in only:

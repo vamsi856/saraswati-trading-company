@@ -1,0 +1,21 @@
+/* How things arrive (arrive.js). Nothing here hides anything on its own: arr-wait is set and taken away by the script. */
+/* .001, not 0: Chrome does not follow text at 0, and would count the late web font as a shift when it appears */
+.arr-wait:not(.faq),.faq.arr-wait summary::before{opacity:.001}
+@media print{.arr-wait:not(.faq),.faq.arr-wait summary::before{opacity:1}}
+/* the name in the footer, letter by letter behind the ground line */
+.sign span b{display:inline-block;font-weight:inherit;transform-origin:50% var(--base,.85em)}
+.sign svg{overflow:visible}.sign .arr-rise{clip-path:inset(-.4em -.3em var(--ground,.13em) -.3em)}
+@media print{.sign span b{transform:none!important}.sign .arr-rise{clip-path:none}}
+/* piles */
+.lot{position:relative}.arr-pour{position:absolute;pointer-events:none;max-width:none}.lot:has(.arr-pour) img{transform:none}
+/* headers: the picture is set down as the page opens. Gravity is an exact square curve; then the pile gives, a drawing hops once and lies flat */
+.p-art{position:relative}.p-art .art{position:relative;--fall:50px;transform-origin:50% 82%}.arr-shade{position:absolute;pointer-events:none;max-width:none;opacity:0}
+@media(max-width:800px){.p-art .art{--fall:20px}}
+@media(prefers-reduced-motion:no-preference){.p-hero .p-art .art{animation:arr-land .72s linear backwards}.p-hero.f-amchoor .p-art .art{animation-name:arr-land-pile}}
+@keyframes arr-land{0%,8.33%{transform:translateY(calc(var(--fall)*-1)) rotate(-1.8deg) scale(1.03);animation-timing-function:cubic-bezier(.33,0,.67,.33)}38.9%{transform:rotate(-1.1deg);animation-timing-function:cubic-bezier(.33,.67,.67,1)}48%{transform:translateY(calc(var(--fall)*-.09)) rotate(.1deg);animation-timing-function:cubic-bezier(.33,0,.67,.33)}57%{transform:rotate(.35deg);animation-timing-function:ease-out}72%{transform:rotate(-.12deg);animation-timing-function:ease-in-out}100%{transform:none}}
+@keyframes arr-land-pile{0%,8.33%{transform:translateY(calc(var(--fall)*-1)) scale(1.03);animation-timing-function:cubic-bezier(.33,0,.67,.33)}38.9%{transform:scale(1);animation-timing-function:cubic-bezier(.2,.8,.4,1)}48%{transform:scale(1.018,.955);animation-timing-function:ease-in-out}64%{transform:scale(.995,1.012);animation-timing-function:ease-in-out}80%{transform:scale(1.002,.996);animation-timing-function:ease-in-out}100%{transform:none}}
+/* tiles with their goods */
+.others a{position:relative;overflow:clip}.others a>:is(b,span){position:relative}
+.arr-goods{position:absolute;inset:0;pointer-events:none}.arr-bit,.arr-bit>i{position:absolute;display:block}.arr-bit>i{inset:0;background-size:500% 400%}
+/* the video button keeps its width when it changes from Play to Pause */
+.vid .vbtn{min-width:78px}
