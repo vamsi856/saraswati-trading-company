@@ -3,11 +3,12 @@
    Stage.tick(el, (dt, t) => {}) runs each frame only while el is on screen. Stage.reduced / Stage.phone are live flags. */
 (() => {
   // Decided by the small script in <head> (build.py LIVE), before anything is painted.
-  const live = document.documentElement.classList.contains('live');
+  const live = /(^| )(live|low)( |$)/.test(document.documentElement.className); // low: it would be live, but the window is too low just now
   const mq = matchMedia('(prefers-reduced-motion: reduce)'), ph = matchMedia('(max-width: 800px)');
   const scenes = [], ticks = []; let y = scrollY, last = 0, vh = innerHeight;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const S = window.Stage = { get reduced() { return mq.matches }, get phone() { return ph.matches }, get y() { return y }, clamp, live, measure: () => measure(),
+  const S = window.Stage = { get reduced() { return mq.matches }, get phone() { return ph.matches }, get y() { return y }, clamp, live, measure: () => measure(), snap: () => { y = scrollY }, // snap: no gliding after a jump
+   
     map: (v, a, b) => clamp((v - a) / (b - a)), lerp: (a, b, t) => a + (b - a) * t,
     scene(el, fn, o = {}) { if (el) { scenes.push({ el, fn, o, p: null }); measure() } },
     tick(el, fn) { if (!el) return; const k = { fn, on: false }; ticks.push(k); new IntersectionObserver(e => { k.on = e[e.length - 1].isIntersecting }, { rootMargin: '10%' }).observe(el) } };

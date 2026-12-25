@@ -25,10 +25,10 @@ ORG={"@type":"LocalBusiness","name":CO["name"],"telephone":CO["tel"],"email":CO[
      "makesOffer":[{"@type":"Offer","itemOffered":{"@type":"Product","name":p["name"],"description":p["line"]}} for p in PRODUCTS]}
 JS='<script>document.documentElement.classList.add("js")</script>'
 # Premium home: decide before anything is painted whether the live table runs. Everyone else gets the finished still page.
-# Low windows (a phone on its side, very large zoom) cannot hold the pinned scenes, so they get the still page too. table.js repeats SHORT.
+# Low windows (a phone on its side, very large zoom) cannot hold the pinned scenes, so they get the still page too (html.low), until the window is tall enough. table.js repeats SHORT.
 SHORT="(min-width:801px) and (max-height:579px),(max-width:800px) and (max-height:519px)"
 LIVE="""<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script>(r=>{r.classList.add("js");let v=false;const q=new URLSearchParams(location.search).get("gl");if(q!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData&&!matchMedia("%s").matches)try{const g=document.createElement("canvas").getContext("webgl2"),i=g?.getExtension("WEBGL_debug_renderer_info"),n=i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):"";v=!!g&&(q==="force"||!/swiftshader|llvmpipe|software|basic render/i.test(n));g?.getExtension("WEBGL_lose_context")?.loseContext()}catch{}r.classList.toggle("live",v)})(document.documentElement)</script>"""%SHORT
+<script>(r=>{r.classList.add("js");let v=false;const q=new URLSearchParams(location.search).get("gl");if(q!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData)try{const g=document.createElement("canvas").getContext("webgl2"),i=g?.getExtension("WEBGL_debug_renderer_info"),n=i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):"";v=!!g&&(q==="force"||!/swiftshader|llvmpipe|software|basic render/i.test(n));g?.getExtension("WEBGL_lose_context")?.loseContext()}catch{}r.classList.toggle(matchMedia("%s").matches?"low":"live",v)})(document.documentElement)</script>"""%SHORT
 def page(site,path,title,desc,body,cls="",lang="en",crumbs=None,js=(),faq=False,alt=False,noindex=False):
     depth=path.count("/"); root="../"*depth; url=f"{BASE}{site}/{path}"
     if path=="404.html": root=f"/{BASE.split('/',3)[3]}{site}/"

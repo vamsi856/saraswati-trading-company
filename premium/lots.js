@@ -85,7 +85,9 @@
       if (m) { const c = [], g = .61803; let k = Math.sqrt(m.size / n); for (let t = 0; t < 40; t++) { c.length = 0; for (let y = 0, j = 0; y < m.h; y += k, j++) for (let x = (j * g % 1) * k; x < m.w; x += k) if (m.in[(y | 0) * m.w + (x | 0)]) c.push([x, y]); if (c.length >= n && c.length < n * 1.06) break; k *= Math.sqrt(c.length / (n * 1.03)) } while (c.length > n) c.splice(Math.floor(c.length * ((c.length * g) % 1)), 1); while (c.length < n) c.push(c[c.length * 7 % c.length] || [m.w / 2, m.h / 2]);
         return c.map(([x, y]) => [b.left - s.left + r[0] + r[2] * x / m.w, b.top - s.top + r[1] + r[3] * y / m.h]) }
       for (let i = 0; i < n; i++) { const a = i * 2.39996, q = Math.sqrt((i + .5) / n) * .43; o.push([b.left - s.left + r[0] + r[2] * (.5 + Math.cos(a) * q), b.top - s.top + r[1] + r[3] * (.5 + Math.sin(a) * q)]) } return o } };
-  if (!live) return; setTool('lamp'); addEventListener('table-still', () => { const no = () => {}; if (gl) Object.assign(gl, { ready: false, swap: no, wake: no, first: no, sharp: no, get: no }) }); // graphics card gave up: plain photos from here
+  if (!live) return; setTool('lamp'); let kept = null; // while the still page shows, plain photos; a table that wakes up again gets its own functions back
+  addEventListener('table-still', () => { const no = () => {}; if (!gl || kept) return; kept = { ...gl }; Object.assign(gl, { ready: false, swap: no, wake: no, first: no, sharp: no, get: no }) });
+  addEventListener('table-ready', () => { if (!kept) return; Object.assign(gl, kept, { ready: kept.ready || gl.ready }); kept = null; gl.measure(); gl.swap(cur); gl.wake() });
 
   const VERT = `precision highp float;in vec3 position;uniform mat4 projectionMatrix,modelViewMatrix;uniform vec4 uQ;out vec2 P;void main(){P=uQ.xy+position.xy*uQ.zw;gl_Position=projectionMatrix*modelViewMatrix*vec4(P,0.,1.);}`;
   const COMMON = `precision highp float;in vec2 P;out vec4 O;uniform vec4 uA,uB;uniform float uT,uV,uLamp,uIA,uIB;uniform vec2 uDir,uL;uniform sampler2D tA,tB,tShade,hA,hB;

@@ -31,7 +31,7 @@
      opts.head    GLSL declarations for both hooks (uniforms, functions)
      pool.cells[i] = {len, wid, w, h, rgb} in atlas px   pool.layout = layout.json   pool.scale() = px per layout unit of the hero
 
-   window.Table = { ready, state(), still(), reset() }   event 'table-ready' on window, 'table-still' when WebGL is given up. */
+   window.Table = { ready, state(), still(), reset() }   event 'table-ready' on window (again after every nap), 'table-still' when the still page takes over. */
 (() => {
   const S = window.Stage, $ = (s, r = document) => r.querySelector(s), heap = $('#heap'), stage = $('#stage'), cv = $('#table-gl'), root = document.documentElement;
   if (!S || !S.live || !heap || !stage || !cv) return;
@@ -44,13 +44,38 @@
   // scroll lengths in svh, see the table in the spec
   const LEN = () => S.phone ? { a: 110, b: 200, c: 60, d: 80, pan: 46, hand: [4, 56] } : { a: 140, b: 220, c: 70, d: 100, pan: 54, hand: [5, 78] };
 
-  /* ---------- giving up: back to the finished still page, at the same place in it ---------- */
-  let dead = false, ready = false;
+  /* ---------- the still page: for good when 3D cannot run, or only while the phone lies on its side ---------- */
+  const places = l => [0, l.a, l.a + l.b, l.a + l.b + l.c, l.a + l.b + l.c + l.d]; // where each scene starts, in svh
+  let dead = false, ready = false, nap = null, got = null; // dead: the still page is showing.  nap: it will end when the window is tall enough again
+  const lying = root.classList.contains('low'); if (lying) { dead = true; nap = { was: false, from: null, wide: innerWidth, y: scrollY }; root.classList.replace('low', 'gl-lost') } // opened on a phone lying on its side: asleep from the start
+  const SECS = [...document.querySelectorAll('main > section,.foot')], topOf = e => e.getBoundingClientRect().top, goto_ = y => scrollTo({ top: y, behavior: 'instant' });
+  // Where the visitor is. Written down while scrolling, because on a turn the browser moves the page before it tells anyone.
+  let spot = null, wide = innerWidth, turning = 0;
+  function remember() {
+    const mid = innerHeight * .4, list = dead ? [...NAMES.map(n => stations[n]), ...SECS.filter(e => e !== heap)] : SECS, at = list.find(e => { const r = e.getBoundingClientRect(); return r.top <= mid && r.bottom > mid }); if (!at) return spot = null;
+    spot = { at, top: topOf(at), y: scrollY }; if (at === heap) { const a = places(LEN()), v = progress(), i = v >= a[3] ? 3 : Math.max(0, a.findIndex((x, k) => v < a[k + 1])); Object.assign(spot, { i, f: (v - a[i]) / (a[i + 1] - a[i]), k: Math.min(2, i) }) }
+  }
+  addEventListener('scroll', () => { if (!turning && innerWidth === wide) remember() }, { passive: true });
+  addEventListener('resize', () => { clearTimeout(turning); turning = setTimeout(() => { turning = 0; wide = innerWidth; remember() }, 300) });
+  function leave(w, turned) { // show the still page, at the same place in it
+    const early = !ready && location.hash === '#samples'; dead = true; ready = false; root.classList.remove('live', 'gl-ready'); root.classList.add('gl-lost'); S.live = false; words.forEach(e => e && (e.style.translate = '')); grips.forEach(g => g.style.display = 'none'); S.measure(); if (!w) return; const bar = $('.top')?.offsetHeight || 0;
+    if (w.at === heap) { const t = early ? stations.lots : w.k ? stations[NAMES[w.k]] : null; t ? goto_(topOf(t) + scrollY - bar + 1) : (turned || scrollY > innerHeight) && goto_(0) } else if (turned) goto_(topOf($('h2', w.at) || w.at) + scrollY - bar - 20); else if (w.top < 0) w.at.scrollIntoView({ behavior: 'instant' });
+  }
   function still(why) {
-    if (dead) return; const early = !ready && location.hash === '#samples'; dead = true; ready = false; const mid = innerHeight * .4, secs = [...document.querySelectorAll('main > section')], at = secs.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid }), was = at && at.getBoundingClientRect().top;
-    const v = at === heap ? progress() : 0; root.classList.remove('live', 'gl-ready'); root.classList.add('gl-lost'); S.live = false; words.forEach(w => w && (w.style.translate = '')); grips.forEach(g => g.remove()); S.measure();
-    if (at === heap) { const l = LEN(), t = early ? stations.lots : v < l.a ? null : v < l.a + l.b ? stations.dry : stations.lots; t ? scrollTo(0, t.getBoundingClientRect().top + scrollY - ($('.top')?.offsetHeight || 0) + 1) : scrollY > innerHeight && scrollTo(0, 0) } else if (at && was < 0) at.scrollIntoView(); 
-    console.info('table: still page (' + why + ')'); dispatchEvent(new CustomEvent('table-still', { detail: why })); try { renderer?.dispose() } catch {}
+    if (dead && !nap) return; const asleep = nap; nap = null; if (!asleep) { remember(); leave(spot) } grips.forEach(g => g.remove());
+    console.info('table: still page (' + why + ')'); if (!asleep) dispatchEvent(new CustomEvent('table-still', { detail: why })); try { renderer?.dispose() } catch {}
+  }
+  function sleep() { if (dead) return; const n = nap = { was: ready, from: spot, wide: innerWidth }; leave(spot, true); n.y = scrollY; dispatchEvent(new CustomEvent('table-still', { detail: 'too low' })) }
+  function wake() {
+    if (!nap) return; const { was, from, y } = nap, now = spot; nap = null; dead = false; ready = was; root.classList.remove('gl-lost'); root.classList.add('live'); if (was) root.classList.add('gl-ready'); S.live = true; grips.forEach(g => g.style.display = '');
+    if (was) { size(); home === stage ? heapX.resize() : layX.resize(); for (const k in plug) plug[k].ctx.onresize?.() }
+    // nobody scrolled in between: back to the very same moment. Otherwise to the scene that was being read
+    const l = LEN(), a = places(l), k = now ? NAMES.findIndex(n => stations[n] === now.at) : -1;
+    if (from && (!now || now === from || Math.abs(now.y - y) < innerHeight * .15)) goto_(from.at === heap ? heapTop() + lerp(a[from.i], a[from.i + 1], from.f) * svh() : topOf(from.at) + scrollY - from.top);
+    else if (k >= 0) goto_(heapTop() + [0, l.a + l.b * .3, a[3] + l.d * .35][k] * svh()); else now?.at.scrollIntoView({ behavior: 'instant' });
+    const typing = now?.at.id === 'order' && document.activeElement; if (typing && typing.closest('#quote')) typing.scrollIntoView({ block: 'center', behavior: 'instant' }); // the field in use stays in view
+    S.measure(); S.snap(); dirty = true; if (was) dispatchEvent(new CustomEvent('table-ready')); else if (got) try { begin(got) } catch (e) { console.warn('table:', e); still('could not start') } else setTimeout(() => ready || nap || still('took too long'), 9000);
+    wide = innerWidth; remember(); // so that a quick second turn starts from here
   }
 
   /* ---------- links into the pinned part ---------- */
@@ -67,13 +92,20 @@
   let T, renderer, clear, L, dirty = true, W = 1, H = 1, dpr = 1, home = stage, camY = 0; const grips = [], tex = {}; let pool, mainScene, strip, layScene, cam, view = null;
   const img = u => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => no(new Error('missing ' + u)); i.src = u });
   const early = Promise.all([fetch('gl/layout.json').then(r => { if (!r.ok) throw Error('layout'); return r.json() }), img(ATLAS), img('gl/atlas-shadow.webp')]); early.catch(() => {});
-  const late = setTimeout(() => ready || still('took too long'), Math.max(4000, 12000 - performance.now())); // counted from the moment the page was opened
+  const scripts = new Promise(ok => { document.addEventListener('DOMContentLoaded', ok, { once: true }); (function both() { (window.TableScenes || []).length > 1 ? ok() : setTimeout(both, 40) })() }); // the other scenes sign up in their own scripts; without them the table would start without those scenes
+  const late = setTimeout(() => ready || nap || still('took too long'), Math.max(4000, 12000 - performance.now())); // counted from the moment the page was opened
   // Slow connection: whoever scrolls on before the table is ready still gets every scene, as words with the still pictures
   const early_ = () => { if (ready || dead) return; const l = LEN(), v = progress(), n = v < l.a * .6 ? 'sweep' : v < l.a + l.b + l.c * .4 ? 'dry' : 'lots'; for (const k of NAMES) { stations[k].classList.toggle('on', k === n); if (k === n && n !== 'sweep') { stations[k].classList.add('no-gl'); if (n === 'lots') $('.picker', stations[k])?.classList.add('near') } } };
   addEventListener('scroll', early_, { passive: true });
-  // a window too low for the pinned scenes (the phone was turned on its side) gets the still page. Same rule as SHORT in build.py; an open keyboard does not count
-  matchMedia('(min-width:801px) and (max-height:579px),(max-width:800px) and (max-height:519px)').addEventListener('change', e => { if (e.matches && !document.activeElement?.matches('input,textarea,select')) still('screen too low') });
-  requestAnimationFrame(() => setTimeout(() => import(URL3).then(m => { T = m; return early }).then(r => dead || begin(r)).catch(e => { console.warn('table:', e); still('could not load') }).finally(() => clearTimeout(late)), 0));
+  // a window too low for the pinned scenes (the phone was turned on its side) gets the still page until it is tall enough again. Same rule as SHORT in build.py; an open keyboard does not count
+  const low = matchMedia('(min-width:801px) and (max-height:579px),(max-width:800px) and (max-height:519px)'), typed = 'input:not([type=radio],[type=checkbox]),textarea';
+  // awake again after a real turn, or with room to spare: a phone's address bar sliding in and out must not flip the page
+  const up = () => { if (nap && !low.matches && (innerWidth !== nap.wide || innerHeight >= (S.phone ? 580 : matchMedia('(pointer:coarse)').matches ? 640 : 580))) wake() }; remember();
+  // only once every script of the page has run: scenes that start on the still page would never join the table
+  document.addEventListener('DOMContentLoaded', () => { low.addEventListener('change', () => { if (!low.matches) up(); else if (!document.activeElement?.matches(typed)) sleep() }); addEventListener('resize', () => requestAnimationFrame(up)); if (lying) { S.live = false; dispatchEvent(new CustomEvent('table-still', { detail: 'too low' })); up() } else if (low.matches) sleep();
+    // a text field kept the table awake: look again once the visitor has left it and any keyboard has gone
+    addEventListener('focusout', () => setTimeout(() => low.matches && !document.activeElement?.matches(typed) && sleep(), 700)) });
+  requestAnimationFrame(() => setTimeout(() => import(URL3).then(m => { T = m; return scripts }).then(() => early).then(r => { if (dead) got = r; else begin(r) }).catch(e => { console.warn('table:', e); still('could not load') }).finally(() => clearTimeout(late)), 0));
 
   const VERT = `precision highp float;
 in vec3 position;in vec4 iA,iB,iC,iE;uniform mat4 projectionMatrix,modelViewMatrix;uniform vec4 uCell[16],uSize[16],uSun;
@@ -152,7 +184,7 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
     const cell = (x, y) => { const i = clamp(Math.floor((x + 160) / CELL), 0, cols - 1), j = clamp(Math.floor((y + 160) / CELL), 0, rows - 1); return j * cols + i };
     function reset() {
       measure(); seed = 11; const R = lay_.slices; n = R.length; crumbs = Math.round(n * .3); total = n + crumbs;
-      if (!b || b.n !== total) { if (b) { group.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose() } b = pool.take(total, { group, order: 0 }); vx = new Float32Array(total); vy = new Float32Array(total); va = new Float32Array(total); hz = new Float32Array(total); vz = new Float32Array(total); vr = new Float32Array(total); st = new Uint8Array(total); grip = new Float32Array(total); jit = new Float32Array(total); home = new Float32Array(total * 2); tw = new Array(total) }
+      if (!b || b.n !== total) { if (b) { group.remove(b.mesh); b.mesh.geometry.deleteAttribute('position'); /* shared with every other batch: disposing it here would empty theirs */ b.mesh.geometry.dispose(); b.mesh.material.dispose() } b = pool.take(total, { group, order: 0 }); vx = new Float32Array(total); vy = new Float32Array(total); va = new Float32Array(total); hz = new Float32Array(total); vz = new Float32Array(total); vr = new Float32Array(total); st = new Uint8Array(total); grip = new Float32Array(total); jit = new Float32Array(total); home = new Float32Array(total * 2); tw = new Array(total) }
       for (const a of [vx, vy, va, hz, vz, vr, st]) a.fill(0); tw.fill(null); b.sun.set(L.shadow.dx * s, L.shadow.dy * s, L.shadow.alpha, .055);
       for (let k = 0; k < total; k++) { let r, o = k * STR, d = b.data;
         if (k < crumbs) { // broken bits, each hidden under a slice until that slice is moved
@@ -317,7 +349,7 @@ void main(){vec2 d=(P-uC)/uR*100.;float n=floor(atan(d.x,-d.y)/.7853981634+.5),t
     heapX.show(camY < gap() - 1); if (camY < H * 1.1) heapX.frame(dt, map(v, ...l.hand)); if (v > 6) hint?.classList.add('gone');
   }
   // the window changed shape: stay at the same moment of the same scene, although every scene has a new length
-  let lenNow = null; const places = l => [0, l.a, l.a + l.b, l.a + l.b + l.c, l.a + l.b + l.c + l.d];
+  let lenNow = null;
   addEventListener('resize', () => { if (dead || !lenNow || !(heapP > 0 && heapP < 1)) return; const a = places(lenNow), b = places(LEN()), i = Math.max(0, Math.min(3, a.findIndex((x, k) => vNow < a[k + 1]))); scrollTo({ top: heapTop() + lerp(b[i], b[i + 1], (vNow - a[i]) / (a[i + 1] - a[i])) * svh(), behavior: 'instant' }) });
   // Tab or a screen reader reached a control of a scene that is not in front: bring that scene in
   stage.addEventListener('focusin', e => { const s = e.target.closest('.station'), l = LEN(); if (dead || !s || s.classList.contains('on')) return; scrollTo({ top: heapTop() + ({ sweep: 0, dry: l.a + l.b * .3, lots: l.a + l.b + l.c + l.d * .35 })[s.dataset.s] * svh(), behavior: 'instant' }) });
