@@ -15,6 +15,7 @@ with sync_playwright() as p:
     pg.fill("[data-p=Amchoor] input[type=number]","2.5");assert not pg.is_visible(".err"),"error goes when it is fixed"
     pg.select_option("[data-p=Amchoor] select","tonne");pg.fill("[name=city]","Nagpur & Pune");pg.click("text=Send on WhatsApp");pg.wait_for_timeout(700)
     assert sent and "Amchoor: 2.5 tonne" in sent[0] and "Nagpur & Pune" in sent[0],sent
+    pg.evaluate("document.activeElement.blur();scrollTo({top:0,behavior:'instant'})");pg.wait_for_function("document.querySelector('.top').getBoundingClientRect().top===0")  # the bar steps aside for the scale strip and must come back above the form
     pg.click(".burger");assert pg.is_visible("#nav");pg.keyboard.press("Escape");assert not pg.is_visible("#nav")
     pg.goto(U+"samples/");pg.click("[data-f=Dark]");pg.wait_for_function("[...document.querySelectorAll('.lot')].filter(e=>e.offsetParent).length<8");pg.wait_for_timeout(700);assert pg.locator(".lot:visible").count()==3
     pg.locator(".lot button:visible").first.click();assert pg.locator(".zoom[open] img").evaluate("i=>i.decode().then(()=>i.naturalWidth)")>1000;pg.keyboard.press("Escape");assert not pg.locator(".zoom[open]").count()
