@@ -27,7 +27,7 @@
 @media(prefers-reduced-motion:no-preference){.faq{interpolate-size:allow-keywords}.faq details::details-content{height:0;overflow:clip;transition:height .4s var(--ease),content-visibility .4s allow-discrete}.faq details[open]::details-content{height:auto}}
 /* loose goods */
 .p-hero,.s-head,.nf{position:relative;overflow:clip;touch-action:pan-y pinch-zoom}.p-hero>:not(.loose),.s-head>:not(.loose),.nf>:not(.loose){position:relative;z-index:1}
-.loose{position:absolute;inset:0;pointer-events:none}.stray>*{position:absolute;left:-75px;top:-35px;width:150px;height:69px;will-change:transform}.stray>i{background-size:500% 400%}.stray>svg{left:-46px;top:-46px;width:92px;height:92px}.stray.seed>svg{left:-38px;top:-38px;width:76px;height:76px}.stray[hidden]{display:none}
+.loose{position:absolute;inset:0;pointer-events:none}.stray>*{position:absolute;left:-75px;top:-35px;width:150px;height:69px;will-change:transform}.stray>i{background-size:500% 400%}.stray.bit>i{left:-48px;top:-48px;width:96px;height:96px}.stray.seed>i{left:-32px;top:-32px;width:64px;height:64px}.stray[hidden]{display:none}
 .nf{min-height:70svh;background:var(--table)}
 /* contact: the scale stands beside the form */
 .c-grid{grid-template:"form scale" auto "form side" 1fr/minmax(0,1.35fr) minmax(0,1fr)}.c-grid>div:not(.scale-box){grid-area:form}.c-grid>aside{grid-area:side}.c-grid>.scale-box{grid-area:scale;padding:0 var(--m);margin-top:-236px}.c-grid>.scale-box::before{content:"";position:absolute;inset:236px 0 0;background:var(--mist)}.c-grid .scale-in{width:min(100%,78svh*.771,524px)}.c-head{overflow:clip}@media(min-width:801px){.c-head{padding-right:calc(42.6vw + var(--m))}}

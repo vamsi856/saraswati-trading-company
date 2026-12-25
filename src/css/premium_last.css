@@ -87,3 +87,12 @@ html{background:var(--table)}.inner{background:#fff}.live .home{background:none}
 .plain ul{list-style:none;font-size:clamp(19px,1.5vw,23px)}.plain li+li{margin-top:22px}.plain li b{display:block;font-size:clamp(22px,2vw,30px);line-height:1.2}.plain li span{display:block;margin-top:4px}.sec.plain{padding-block:clamp(40px,5vw,72px)}
 
 @media(max-width:800px){html{scroll-padding-bottom:84px}}
+
+/* ---- product pages: the detailed drawings in the header, and the forms to choose between ---- */
+.p-hero.f-oilcakes .art{display:block;width:min(100%,82svh);max-height:none;margin:-64px auto}.p-hero.f-tamarind .art{display:block;width:112%;max-width:none;max-height:none;margin:-40px 0 -40px -10%}
+.p-hero>div:not(.loose):not(.p-art){z-index:2}
+.forms{padding:var(--gap) var(--m)}.forms h2{font-size:clamp(34px,4vw,66px)}.forms ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:48px}.forms.f-tamarind ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
+.forms a{display:block;text-decoration:none}.forms img{display:block;width:100%;height:auto;margin-bottom:20px;transition:transform .5s var(--ease)}.forms b{display:block;font-size:clamp(24px,2.2vw,34px);line-height:1.1;letter-spacing:-.02em}.forms span{display:block;margin-top:6px;font-size:18px}.forms i{display:inline-block;margin-top:14px;font-style:normal;font-weight:500;font-size:18px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}.forms .small{margin-top:40px}
+@media(hover:hover){.forms a:hover img{transform:translateY(-6px) rotate(-1.5deg)}.forms a:hover i{text-decoration-thickness:4px}}
+@media(max-width:800px){.p-hero.f-oilcakes .art{width:min(92%,52svh);margin:8px auto 0}.p-hero.f-tamarind .art{width:114%;margin:-6px 0 -10px -11%}
+ .forms ul{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:32px}.forms.f-oilcakes a{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);column-gap:20px;align-content:center;grid-template-rows:1fr auto auto 1fr}.forms.f-oilcakes img{grid-row:1/5;margin:0}.forms.f-oilcakes b{align-self:end}.forms.f-oilcakes i{align-self:start;justify-self:start}.forms.f-tamarind ul{grid-template-columns:minmax(0,1fr);gap:44px}.forms .small{margin-top:32px}}

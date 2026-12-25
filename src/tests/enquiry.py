@@ -19,6 +19,9 @@ with sync_playwright() as p:
     pg.click(".burger");assert pg.is_visible("#nav");pg.keyboard.press("Escape");assert not pg.is_visible("#nav")
     pg.goto(U+"samples/");pg.click("[data-f=Dark]");pg.wait_for_function("[...document.querySelectorAll('.lot')].filter(e=>e.offsetParent).length<8");pg.wait_for_timeout(700);assert pg.locator(".lot:visible").count()==3
     pg.locator(".lot button:visible").first.click();assert pg.locator(".zoom[open] img").evaluate("i=>i.decode().then(()=>i.naturalWidth)")>1000;pg.keyboard.press("Escape");assert not pg.locator(".zoom[open]").count()
+    if sys.argv[2]=="premium":  # every form drawn on a product page must arrive in the order note
+        for k,names in(("tamarind",["With seed","Without seed"]),("oilcakes",["Whole cake","Broken pieces","Meal"])):
+            for i,n in enumerate(names): pg.goto(U+k+"/");pg.locator(".forms a").nth(i).click();pg.wait_for_url("**/contact/**");pg.wait_for_function("n=>document.querySelector('[name=note]').value===n",arg=n);assert pg.is_checked(f"[name={k}]"),k
     if sys.argv[2]=="premium":  # the scale: press the pan, read the slip, send exactly that
         N="[data-p=Amchoor] input[type=number]";sent.clear();[x.close() for x in c.pages if x is not pg];pg.bring_to_front();pg.goto(U);pg.check("[name=amchoor]");pg.wait_for_timeout(900);k=pg.locator(".scale-pan").bounding_box();pg.mouse.move(k["x"]+k["width"]/2,k["y"]+k["height"]/2)
         for want in ("10","20","30"): pg.mouse.down();pg.mouse.up();assert pg.input_value(N)==want,(pg.input_value(N),want)

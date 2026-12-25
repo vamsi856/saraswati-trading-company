@@ -100,12 +100,21 @@ def quote():
 <p class="note">Your message opens in WhatsApp or email, ready to send. This site does not store it.</p><noscript><style>.quote .q-rows,.quote .two,.quote>label,.quote .acts,.quote .note{{display:none}}</style><p>Please call {CO["phone"]} or email {CO["email"]}.</p></noscript></form>'''
 def art(root,p,sizes="50vw",eager=False):
     return pic(root,"light","Pile of light brown amchoor slices",sizes,"art",eager) if p["key"]=="amchoor" else ART[p["key"]]
+# the forms a buyer chooses between, drawn (premium only). The choice goes into the note of the order form
+FORMS={"tamarind":("With seed or without?",(1155,496),(("With seed","The pulp with its seeds still in.","pod-open-seed","Drawing of an opened tamarind pod, sticky pulp with seeds"),("Without seed","The pulp with the seeds taken out.","pod-open-clean","Drawing of an opened tamarind pod, pulp with the seeds taken out"))),
+ "oilcakes":("Cake, pieces or meal?",(900,900),(("Whole cake","As it leaves the press.","cake","Drawing of a round pressed oilcake"),("Broken pieces","The cake, broken up.","pieces-full","Drawing of an oilcake broken in pieces"),("Meal","The cake, crushed fine.","meal","Drawing of a heap of oilcake meal")))}
+def hero(k): return homes.gl("../",*{"tamarind":("pod-seed","Drawing of a cracked tamarind pod: sticky pulp and shiny seeds in the shell"),"oilcakes":("cake","Drawing of a round pressed oilcake")}[k],"art",{"tamarind":(1300,912),"oilcakes":(900,900)}[k],True)
+def forms(k):
+    h,wh,items=FORMS[k];w,s=(740,"(max-width:800px) 92vw, 46vw") if k=="tamarind" else (500,"(max-width:800px) 42vw, 30vw")
+    img=lambda im,alt: homes.gl("../",im,alt,"",wh).replace(' width=',f' srcset="../gl/{im}-s.webp {w}w, ../gl/{im}.webp {wh[0]}w" sizes="{s}" width=')
+    return f'''<section class="forms f-{k}"><h2>{h}</h2><ul>{"".join(f'<li><a href="../contact/?product={k}&amp;lot={n.replace(" ","%20")}">{img(im,alt)}<b>{n}</b><span>{d}</span><i>Ask for a price</i></a></li>' for n,d,im,alt in items)}</ul><p class="small">Drawings. Ask us for a photo of today's lot.</p></section>'''
 def inner(site,js):
     for p in PRODUCTS:
         k=p["key"];r="../"
-        body=f'''<section class="p-hero f-{k}"><div><h1>{p["name"]}</h1><p class="lead">{p["lead"]}</p><div class="acts"><a class="btn" href="../contact/?product={k}">Ask for a price</a><a class="btn alt" href="{wa(f"Hello, I would like a price for {p['name'].lower()}. Quantity: ")}" rel="noopener">WhatsApp</a></div></div><div class="p-art">{art(r,p,"(max-width:800px) 92vw, 50vw",True)}</div></section>
+        body=f'''<section class="p-hero f-{k}"><div><h1>{p["name"]}</h1><p class="lead">{p["lead"]}</p><div class="acts"><a class="btn" href="../contact/?product={k}">Ask for a price</a><a class="btn alt" href="{wa(f"Hello, I would like a price for {p['name'].lower()}. Quantity: ")}" rel="noopener">WhatsApp</a></div></div><div class="p-art">{hero(k) if site=="premium" and k in FORMS else art(r,p,"(max-width:800px) 92vw, 50vw",True)}</div></section>
 <section class="sec split"><h2>{ {"amchoor":"From green mango to dry slice","tamarind":"What is inside the pod","oilcakes":"What oilcake is"}[k]}</h2><div class="prose">{"".join(f"<p>{x}</p>" for x in p["about"])}</div></section>
 '''
+        if site=="premium" and k in FORMS: body+=forms(k)
         if k=="amchoor": body+=f'<section class="sec"><h2>Amchoor we have photographed</h2><div class="lots four">{lots(r,SAMPLES[:4])}</div><p class="more"><a class="btn alt" href="../samples/">See all samples and videos</a></p></section>'
         body+=f'''<section class="tell"><div><h2>What to tell us</h2><ul>{"".join(f"<li>{x}</li>" for x in p["ask"])}</ul></div><div><h2>Used for</h2><ul>{"".join(f"<li>{x}</li>" for x in p["uses"])}</ul></div></section>
 <section class="sec others"><h2>We also trade</h2><div>{"".join(f'<a class="f-{o["key"]}" href="../{o["key"]}/"><b>{o["name"]}</b><span>{o["line"]}</span></a>' for o in PRODUCTS if o is not p)}</div></section>'''
