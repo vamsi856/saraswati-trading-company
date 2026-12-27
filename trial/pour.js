@@ -111,11 +111,13 @@ export async function createPour(stage, { count = stage.fine ? 230 : 108, detail
   const nearShape = await load(T, 'high', { like: d }), nearMat = material(T, nearShape, { through: 1 });
   const wrap = (m, lit) => { const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = x => { was(x); Object.assign(x.uniforms, U);
     x.vertexShader = x.vertexShader.replace('attribute float aShape;', '').replace('#include <common>', '#include <common>\n' + FLY).replace('#include <uv_vertex>', 'takeOff();\n#include <uv_vertex>');
-    if (lit) x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPour; varying float vSkin; uniform vec2 uCellF;')
+    if (lit) x.fragmentShader = x.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPour; varying float vSkin; uniform vec2 uCellF;
+      // the same face of the same slice once more, k times finer, folded back at its ends: it must never run into the empty strips between the slices of the picture, they would lie across the slice as stripes
+      vec2 finer(vec2 p, vec2 k, float o){ p /= vec2(.5, uCellF.y); vec2 c = floor(p); p -= c; float b = p.y < .47 ? .035 : .525; vec2 q = abs(fract(vec2(p.x, (p.y - b) / .37) * k * .5 + o) * 2. - 1.); return (c + vec2(.10 + .80 * q.x, b + .37 * q.y)) * vec2(.5, uCellF.y); }`)
       // the drawn skin gives light and dark, every slice has its own colour. The same skin once more, finer, for the fibres
       .replace('#include <map_fragment>', `#include <map_fragment>
-      { const vec3 Y = vec3(.3, .59, .11); float l = dot(diffuseColor.rgb, Y) / .36, d = dot(texture2D(map, vMapUv * vec2(1.7, 3.3) + .13).rgb, Y) / .36, d2 = dot(texture2D(map, vMapUv * vec2(2.6, 8.1) + .37).rgb, Y) / .36, v = fract(vMapUv.y / uCellF.y);
-        float open = texture2D(uAux, vMapUv).r; float f = pow(l, 1.5) * mix(1., d * d, .55) * mix(1., d2 * d2, .55) * mix(.66, 1.12, smoothstep(.15, .85, open)); f = clamp(f, .46, 1.45); vec3 c = vPour.rgb * pow(vec3(f), f < 1. ? vec3(.78, 1., 1.28) : vec3(1., .93, .80));
+      { const vec3 Y = vec3(.3, .59, .11); float l = dot(diffuseColor.rgb, Y) / .36, d = dot(texture2D(map, finer(vMapUv, vec2(1.7, 3.3), .13)).rgb, Y) / .36, d2 = dot(texture2D(map, finer(vMapUv, vec2(2.6, 6.1), .37)).rgb, Y) / .36, v = fract(vMapUv.y / uCellF.y);
+        float open = texture2D(uAux, vMapUv).r; float f = pow(l, 1.4) * mix(1., d * d, ${stage.fine ? .42 : .25}) * mix(1.03, d2 * d2, ${stage.fine ? .42 : .20}) * mix(.66, 1.12, smoothstep(.15, .85, open)); f = clamp(f, .46, 1.45); vec3 c = vPour.rgb * pow(vec3(f), f < 1. ? vec3(.78, 1., 1.28) : vec3(1., .93, .80));
         float rimA = exp(-pow((v - .47) / .055, 2.)), rimB = exp(-pow(min(v, .93 - v) / .05, 2.)) ; c = mix(c, mix(c, vec3(.89, .70, .42), .62), rimB * .85);
         c = mix(c, vec3(.33, .150, .050) * mix(.7, 1.3, clamp(d, 0., 1.4)), clamp(rimA * 1.5 * mix(.5, 1.3, clamp(d2, 0., 1.)), 0., 1.) * (vSkin > .75 ? .85 : vSkin * .7)); diffuseColor.rgb = c * min(1., .93 / max(c.r, .001)); }`)
       // lit like the pile they join: the sun decides how bright, the photo decides the colour

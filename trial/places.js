@@ -1,8 +1,8 @@
 /* Where everything happens in the story of the yellow thread. Without imports, so that the page knows its places before the 3D has arrived. */
 /* the story in screens. The first part (the sack at the door) and the last (the pour) keep the pace and the numbers they had when they were alone and OLD screens long:
-   A(x) and Z(x) turn their old numbers 0..1 into k, so their tables below can stay as they are. Between them lies stop 1, the mango, counted in screens */
-const SHORT = .5;
-export const OLD = 5.4, LONG = 8.4, A = x => x * OLD / LONG, Z = x => 1 - (1 - x) * OLD / LONG, S = s => s / LONG;
+   A(x) and Z(x) turn their old numbers 0..1 into k, so their tables can stay as they are. Between them lie the mango, the sun and the sorting, counted in screens.
+   The sun and the sorting were put into a finished story that was WAS screens long: MORE screens between AT.spread and AT.rise. What comes after them keeps its old numbers: E(old screens) */
+export const OLD = 5.4, WAS = 8.4, MORE = 2.2, LONG = WAS + MORE, A = x => x * OLD / LONG, Z = x => 1 - (1 - x) * OLD / LONG, S = s => s / LONG, E = s => (s + MORE) / LONG;
 export const AT = {
   out: .36 * OLD,               // the flower is out
   lift: 2.03,                   // the needle leaves the ground
@@ -12,12 +12,22 @@ export const AT = {
   land: 3.58, still: 3.68,      // the mango is on the empty tray, it has come to rest
   open: 3.72, peeled: 3.96,     // its peel comes off in strips
   cut: 4.30, spread: 4.54,      // it has fallen open; the slices of the other mangoes have come down on the tray too
-  dry: 4.58, dried: 5.14,       // the sun crosses
-  rise: 5.14,                   // the tray leaves the ground
-  pour: 5.565,                  // = Z(.475) in screens
+  sun: 4.66, dried: 5.50,       // 'Then the sun.'; the visitor moves it across, the slices dry
+  up: 5.54, near: 5.84,         // one dried slice leaves the tray, it is held close to the eye
+  crack: 5.97, down: 6.14,      // it breaks; its halves strike the pile
+  broken: 6.30,                 // both lie still
+  sort: 6.46, sorted: 7.14,     // 'Sort it by hand.'; the third odd piece is over the rim
+  rise: 7.34,                   // the tray leaves the ground
+  pour: 7.765,                  // = Z(.475) in screens
+  stream: 8.36,                 // the slices pour, their line stands beside them
+  last: 9.80,                   // the sack is full, the last words
 };
+export const OFF = [[6.50, 6.70], [6.72, 6.92], [6.94, 7.14]];    // the odd pieces go one by one
 export const PLACE = Object.fromEntries(Object.entries(AT).map(([n, s]) => [n, s / LONG])), OUT = PLACE.out;
-const SQ = [2, AT.pour], squeeze = (SQ[1] - SQ[0] - SHORT) / (SQ[1] - SQ[0]);   // the stretch that is shorter on upright phones
-export const screens = tall => LONG - (tall ? SHORT : 0);
-export const toK = (s, tall) => { if (tall) s = s < SQ[0] ? s : s < SQ[0] + (SQ[1] - SQ[0]) * squeeze ? SQ[0] + (s - SQ[0]) / squeeze : s + SHORT; return Math.min(1, Math.max(0, s / LONG)) };
-export const toScreens = (k, tall) => { const s = k * LONG; return !tall || s < SQ[0] ? s : s < SQ[1] ? SQ[0] + (s - SQ[0]) * squeeze : s - SHORT };
+/* the way on the page for each part of the story: [from, to, how much of it on wide windows, how much on upright ones]. Where little changes the page runs faster; where hands have to
+   take things one by one an upright window gives them more room. The pictures belong to the places, so they stay the same */
+const PARTS = [[0, 2, 1, 1], [2, AT.spread, 1, .86], [AT.spread, AT.broken, 1, .827], [AT.broken, AT.sort, .75, .55], [AT.sort, AT.sorted, 1, 1.10], [AT.sorted, AT.rise, .6, .5], [AT.rise, AT.pour, 1, .86], [AT.pour, 9.2, 1, 1], [9.2, AT.last, .72, .72], [AT.last, LONG, .5, .5]];
+const way = t => PARTS.reduce((a, p) => a + (p[1] - p[0]) * p[t], 0), WAY = [way(2), way(3)];
+export const screens = tall => WAY[tall ? 1 : 0];
+export const toScreens = (k, tall) => { const s = k * LONG, n = tall ? 3 : 2; let y = 0; for (const p of PARTS) { if (s <= p[1]) return y + (s - p[0]) * p[n]; y += (p[1] - p[0]) * p[n] } return y };
+export const toK = (y, tall) => { const n = tall ? 3 : 2; let s = y; for (const p of PARTS) { s = p[0] + y / p[n]; if (s <= p[1]) break; y -= (p[1] - p[0]) * p[n]; s = p[1] } return Math.min(1, Math.max(0, s / LONG)) };
