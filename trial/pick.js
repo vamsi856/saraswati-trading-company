@@ -41,7 +41,7 @@ export const flatModel = (room, photo, names) => { const img = document.createEl
    hint    true: once, when the first pile lies still, the goods lean a little and come back, so that somebody sees that they can be tilted
    ask     (keys) => address where a price for these piles can be asked: the line of the list becomes that link
    change  called when another pile is seen or the list has changed */
-export function createPick({ root, all, model, page, hands, photo, draw = () => { }, pace = 14, full = 25, keep = false, links = true, early = () => false, hint = false, ask = null, change = () => { } }) {
+export function createPick({ root, all, model, page, hands, photo, draw = () => { }, pace = 14, full = 25, keep = false, links = true, early = () => false, hint = false, ask = null, tell = null, change = () => { } }) {
   const $ = (s, r = root) => r.querySelector(s), html = document.documentElement, set = $('.petals'), radios = [...set.querySelectorAll('input')], labels = radios.map(r => r.parentNode), keys = radios.map(r => r.value), N = keys.length, room = $('.pick-room');
   const info = keys.map(k => { const li = $('#pile-' + k, all), i = $('img', li); return { key: k, name: $('h3', li).textContent, line: $('p', li).textContent, w: +i.getAttribute('width'), h: +i.getAttribute('height') } }), names = info.map(p => p.name), src = (i, w) => photo(keys[i], w);
   const title = $('.pick-cap h3'), line = $('.pick-cap p'), listed = $('.pick-listed'), bList = $('[data-do=list]'), bLook = $('[data-do=look]'), live = document.createElement('p'); live.className = 'vh'; live.setAttribute('aria-live', 'polite'); root.append(live); root.classList.add('live');
@@ -110,7 +110,7 @@ export function createPick({ root, all, model, page, hands, photo, draw = () => 
   /* ---- my list: only the button writes on it, it lives as long as the page ---- */
   const mine = []; let said1 = ''; const lists = () => { const on = mine.includes(keys[S.cur]); bList.setAttribute('aria-pressed', on); labels.forEach((l, i) => l.classList.toggle('listed', mine.includes(keys[i])));
     const n = mine.length, first = on ? names[S.cur] : n ? names[keys.indexOf(mine[n - 1])] : ''; const some = n ? `${first}${n > 1 ? ` and ${n - 1} more` : ''}` : ''; said1 = n ? 'On your list: ' + some : '';
-    if (!ask) listed.textContent = said1; else if (n) { const a = listed.firstElementChild || listed.appendChild(document.createElement('a')); a.href = ask(mine); a.textContent = `Get a price for my list: ${n > 1 ? n + ' piles' : some}` } else listed.replaceChildren(); change() };
+    if (!ask) listed.textContent = said1; else if (n) { const a = listed.firstElementChild || listed.appendChild(document.createElement('a')); a.href = ask(mine); a.textContent = tell?.(mine) || `Get a price for my list: ${n > 1 ? n + ' piles' : some}` } else if (tell?.(mine)) { const a = listed.firstElementChild || listed.appendChild(document.createElement('a')); a.href = ask(mine); a.textContent = tell(mine) } else listed.replaceChildren(); change() };
   const put = (key, on = !mine.includes(key)) => { const i = mine.indexOf(key), k = keys.indexOf(key); if (k < 0 || on === (i >= 0)) return; if (on) mine.push(key); else mine.splice(i, 1); lists(); root.dispatchEvent(new CustomEvent('pile-list', { bubbles: true, detail: { key, name: names[k], on, list: mine.map(k => ({ key: k, name: names[keys.indexOf(k)] })) } })) };
   bList.addEventListener('click', () => { put(keys[S.cur]); live.textContent = said1 });
 
@@ -159,7 +159,7 @@ export function createPick({ root, all, model, page, hands, photo, draw = () => 
   link.addEventListener('click', e => { if (still || !sheets.list || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open('list') });
 
   return {
-    at(x) { if (!lost) at(x) }, choose: k => choose(typeof k === 'number' ? k : keys.indexOf(k)), grab, pull, drop, put, look: () => open('look'),
+    at(x) { if (!lost) at(x) }, choose: k => choose(typeof k === 'number' ? k : keys.indexOf(k)), grab, pull, drop, put, relist: lists, look: () => open('look'),
     quiet() { T.known = true; T.show = 0 },                                   // no hint any more
     get busy() { return !!raf }, get index() { return S.cur }, get shown() { return S.shown }, get list() { return mine.slice() }, keys,
     /* the free place for the pile, in pixels of the window: words and buttons never stand in it */
