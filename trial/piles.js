@@ -73,10 +73,10 @@ export async function createPiles(T, { stage = null, sack = stage?.pourAt.sack, 
     const n = ix.length; for (let c = 0; c < C - 1; c += 3) for (let r = 0; r < RO - 1; r += 2) { const a = at(c, r), b = at(c + 3, r), d = at(c, r + 2), e = at(c + 3, r + 2); ix.push(a, d, b, b, d, e) } return { ix, fine: n, all: ix.length } })();   // the last ones only throw the shadow
 
   /* one kind of single piece: its outline from the photo, bent hollow, given a thickness. Two dots of the table for each point: place + u, direction + v */
-  async function bodies(k) {
-    const P = J.piles[k].pieces, a = new Float32Array(P.length * V * 8), th = THICK[k] || .034, wide = 1 + J.strip, info = [];
+  async function bodies(k, who) {
+    const P = J.piles[k].pieces, a = new Float32Array(P.length * V * 8), th = THICK[k] || .034, wide = 1 + J.strip, info = []; let since = performance.now();
     for (const [m, o] of P.entries()) {
-      if (m) await next();
+      if (performance.now() - since > 3) { await soon(who); since = performance.now() }
       const len = o.at[1] - o.at[0], zm = (Math.min(...o.lo) + Math.max(...o.hi)) / 2, wmax = Math.max(...o.hi.map((h, i) => h - o.lo[i])) / 2 / len, tw = (m % 3 - 1) * (k === 'halves' ? .1 : .55);
       /* the outline was measured at nine places: a soft line through them, and its ends run together, or they would look cut off with scissors */
       const at9 = u => Math.acos(1 - 2 * u) / Math.PI * 8, line = (A, z) => { const i = Math.min(7, z | 0), f = z - i, a = A[Math.max(0, i - 1)], b = A[i], c = A[i + 1], d = A[Math.min(8, i + 2)]; return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))) }, L = (A, u) => { const z = at9(u), lo = line(o.lo, z), hi = line(o.hi, z), q = Math.min(1, Math.min(z, 8 - z) / 1.7), m = (lo + hi) / 2; return m + ((A === o.lo ? lo : hi) - m) * (TIP + (1 - TIP) * Math.sin(q * Math.PI / 2)) };
@@ -97,14 +97,14 @@ export async function createPiles(T, { stage = null, sack = stage?.pourAt.sack, 
   const HI = (k, x, z) => { const w = Math.atan2(z, x), [R] = rimAt(w), q = Math.min(1, Math.hypot(x, z) / R), H = J.piles[k].high, n = 48, g = (.5 + .5 * q * Math.cos(w + PHI)) * n - .5, h = (.5 + .5 * q * Math.sin(w + PHI)) * n - .5, c = (i, j) => (H.charCodeAt(clamp(j, 0, n - 1) * n + clamp(i, 0, n - 1)) - 35) / 90, i = Math.floor(g), j = Math.floor(h), f = g - i, e = h - j; return ((c(i, j) * (1 - f) + c(i + 1, j) * f) * (1 - e) + (c(i, j + 1) * (1 - f) + c(i + 1, j + 1) * f) * e - .45) * HIGH[k] * (1 - .35 * q ** 6) };
   /* how far from the middle goods may reach at this height: under the edge of the sack they stay inside the cloth, above it they may lie over it. The same sum in the shader */
   const reach = (r, y) => r[0] - IN + Math.max(0, (y - r[1] - .010) * 3);
-  async function flights(k, info) {                              // a sum of 10 to 50 ms: in slices, so that nothing that moves has to wait for it
+  async function flights(k, info, who) {                              // a sum of 10 to 50 ms: in slices, so that nothing that moves has to wait for it
     let since = performance.now();     let s = 7 + order.indexOf(k) * 31; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, pm = v => (rnd() * 2 - 1) * v;
     const few = k === 'halves' || k === 'broad' || k === 'mixed', stay = (STAY[k] || [28, 18])[fine ? 0 : 1], fly = fine ? few ? 66 : 106 : few ? 33 : 50, n = stay + fly, a = [0, 1, 2, 3].map(() => new Float32Array(n * 4)), spots = [], need = [], pile = PILE[k] || .030, free = FREE[k] || .74, part = FREE[k] ? .62 : few ? .38 : .24;
     const Q = new T.Quaternion, Q2 = new T.Quaternion, E = new T.Euler, UP = new T.Vector3(0, 1, 0), W = new T.Vector3, D = J.piles[k].deep, dark = (w, q) => (D.charCodeAt((Math.min(23, (.5 + .5 * q * Math.sin(w + PHI)) * 24 | 0)) * 24 + Math.min(23, (.5 + .5 * q * Math.cos(w + PHI)) * 24 | 0)) - 35) / 90;
     const TN = 44, top = new Float32Array(TN * TN), cell = (x, z) => clamp((z / .9 + .5) * TN | 0, 0, TN - 1) * TN + clamp((x / .9 + .5) * TN | 0, 0, TN - 1);      // how high the pieces that lie there already stand above the pile
     const kind = () => { let r = rnd(), m = 0; while (m < info.length - 1 && (r -= info[m].odd ?? 1 / info.length) > 0) m++; return m };   // dark pieces as often as the photo has them
     for (let i = 0; i < n; i++) {
-      if (performance.now() - since > 3) { await next(); since = performance.now() }
+      if (performance.now() - since > 3) { await soon(who); since = performance.now() }
       const on = i < stay; let m = kind(), t1, q0, w;
       if (on) { t1 = .69 + .28 * ((i + rnd()) / stay) ** .7; let best = -9; for (let e = 0; e < 40; e++) { const q1 = .86 * Math.sqrt(rnd()), w1 = rnd() * TAU, x = Math.cos(w1) * q1, z = Math.sin(w1) * q1; let far = 9; for (const o of spots) far = Math.min(far, Math.hypot(o[0] - x, o[1] - z)); const v = Math.min(far, part) * 3 + dark(w1, q1) * (k === 'broad' ? 2.4 : 1.5); if (v > best) { best = v; q0 = q1; w = w1 } } }   // apart from each other, and first where the photo has a dark hole
       else { t1 = FROM + .03 + .72 * ((i - stay + rnd()) / fly) ** .9; q0 = Math.min(.74, front(t1) * .9) * Math.sqrt(rnd()); w = rnd() * TAU }
@@ -177,18 +177,25 @@ export async function createPiles(T, { stage = null, sack = stage?.pourAt.sack, 
     const o = new T.Mesh(new T.BufferGeometry, m); o.customDepthMaterial = patch(new T.MeshDepthMaterial({ side: T.DoubleSide }), 'pile-piece-depth', U, { top: PIECE, begin_vertex: 'vec3 nobody; vec3 transformed = stand(nobody);' }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.visible = false; o.name = 'pieces'; lightShadow(o); o.U = U; group.add(o); return o;
   }
   /* ---------- pictures: the present pile and its neighbours, one dot-mover after the other ---------- */
-  const next = () => new Promise(r => { const c = new MessageChannel; c.port1.onmessage = r; c.port2.postMessage(0) }), kept = {}, all = order.map((k, i) => ({ k, i, ready: own(i), wait: [] })), settle = (o, ok) => { for (const w of o.wait.splice(0)) w[ok ? 0 : 1]() }; let line = Promise.resolve(), keep = [], middle = -1, far = -1, dead = false;
+  const turnOver = r => { const c = new MessageChannel; c.port1.onmessage = r; c.port2.postMessage(0) }, kept = {}, all = order.map((k, i) => ({ k, i, ready: own(i), wait: [] })), settle = (o, ok) => { for (const w of o.wait.splice(0)) w[ok ? 0 : 1]() }; let line = Promise.resolve(), keep = [], middle = -1, far = -1, dead = false;
   const file = (k, h) => `piles-${k}${h ? '-h' : ''}${fine ? '' : h ? 's' : '-s'}.webp`, fetched = n => kept[n] ||= fetch(url(n)).then(r => { if (!r.ok) throw Error(n + ' ' + r.status); return r.blob() }).catch(e => { delete kept[n]; throw e });
   async function picture(n, photo) { const t = new T.Texture(await createImageBitmap(await fetched(n), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.generateMipmaps = !!photo; t.minFilter = photo ? T.LinearMipmapLinearFilter : T.LinearFilter; if (photo) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = sharp } t.needsUpdate = true; t.addEventListener('dispose', () => t.image?.close?.()); return t }
   const strip = await picture(`piles-pale${fine ? '' : '-s'}.webp`, true).catch(() => null);
   const ring = round(), pale = heapMesh(sack.heap.geometry, true), slots = [0, 1].map(() => { const h = heapMesh(ring, false), p = pieceMesh(); p.U.uPile.value = h.U.uPile.value; return { h, p } });
 
+  /* the next slice of a sum or the next picture goes to the graphics chip only after the page has drawn once: tasks that follow each other directly do not let it draw, on a slow computer for 0.1 s and more.
+     Only when somebody looks at the sack and waits for a pile, or when nothing moves, there is no pause */
+  const awaited = o => shown.late || o?.wait.length > 0, next = o => new Promise(r => { if (awaited(o)) return void turnOver(r); let t = 0; const go = () => { if (t < 0) return; clearTimeout(t); t = -1; turnOver(r) }; t = setTimeout(go, 100); requestAnimationFrame(go) });
+  /* the sums that nobody needs yet are done while the page stands still */
+  const still = () => !stage || !stage.moving && stage.k === stage.wish, soon = async o => { await (still() ? new Promise(turnOver) : next(o)); while (!o.busy && !dead && !still()) await new Promise(r => setTimeout(r, 120)) };
+  const make = o => o.making ||= (async () => { const b = await bodies(o.k, o); return o.made = { body: b.t, g: await flights(o.k, b.info, o) } })().catch(e => { o.making = null; throw e });
+  async function ahead() { for (const o of all) if (!own(o.i) && !dead) { while (!dead && !still()) await new Promise(r => setTimeout(r, 120)); await make(o).catch(() => {}); await next(o) } }
   // made: shapes and ways of the pieces, some kilobytes. They stay when the pictures are let go, so that a pile that comes back costs no sum
   const drop = o => { if (own(o.i) || !o.ready) return; for (const q of [o.photo, o.relief, o.body, o.g]) q.dispose(); o.photo = o.relief = o.body = o.g = null; o.ready = false };
   const using = i => shown.a === i || shown.b === i;
   function want(o) {
     if (o.ready || o.busy) return; o.busy = true; fetched(file(o.k)).catch(() => {}); fetched(file(o.k, 1)).catch(() => {});
-    line = line.then(async () => { const got = []; try { if (!keep.includes(o.i)) return; for (const h of [0, 1]) { const t = await picture(file(o.k, h), !h); got.push(t); renderer.initTexture(t); await next() } if (!o.made) { const b = await bodies(o.k); o.made = { body: b.t, g: await flights(o.k, b.info) } } const { body, g } = o.made; if (dead || !keep.includes(o.i)) { got.forEach(t => t.dispose()); return } got.push(body); renderer.initTexture(body); Object.assign(o, { photo: got[0], relief: got[1], body, g, ready: true, failed: 0 }); settle(o, true); wake?.() } catch (e) { got.forEach(t => t.dispose()); o.failed = (o.failed || 0) + 1; if (o.failed > 1) settle(o, false); if (o.failed < 4) setTimeout(() => { if (keep.includes(o.i)) want(o) }, 1500 * o.failed) } finally { o.busy = false } });
+    line = line.then(async () => { const got = []; try { if (!keep.includes(o.i)) return; for (const h of [0, 1]) { const t = await picture(file(o.k, h), !h); got.push(t); renderer.initTexture(t); await next(o) } await make(o); const { body, g } = o.made; if (dead || !keep.includes(o.i)) { got.forEach(t => t.dispose()); return } got.push(body); renderer.initTexture(body); Object.assign(o, { photo: got[0], relief: got[1], body, g, ready: true, failed: 0 }); settle(o, true); wake?.() } catch (e) { got.forEach(t => t.dispose()); o.failed = (o.failed || 0) + 1; if (o.failed > 1) settle(o, false); if (o.failed < 4) setTimeout(() => { if (keep.includes(o.i)) want(o) }, 1500 * o.failed) } finally { o.busy = false } });
   }
   function around(x) { if (far === x) far = middle = -1; if (middle >= 0 && Math.abs(x - middle) <= .7) return; middle = Math.round(x); far = -1; load() }
   /* never more than three: the present one and its neighbours, or the present one, the one that was chosen far away and one neighbour */
@@ -270,7 +277,7 @@ export async function createPiles(T, { stage = null, sack = stage?.pourAt.sack, 
       p.mesh.parent.add(rider); api.rider = rider;
     },
     /* build every program before it is needed: call it inside the preparations of the stage */
-    async warm(camera, scene) { const g = own(0) ? all[1] : all[0]; if (middle < 0) around(0); want(g); while (!g.ready && !(g.failed > 0)) await new Promise(r => setTimeout(r, 30)); if (g.ready) { set(0, g.i, 0, 1); slots[1].h.U = slots[1].h.U; set(1, g.i, 0, .5) } const on = [pale, ...slots.flatMap(s => [s.h, s.p]), rider].filter(Boolean), was = on.map(o => o.visible); on.forEach(o => { o.visible = true }); await renderer.compileAsync(group, camera, scene); if (rider) await renderer.compileAsync(rider, camera, scene); on.forEach((o, i) => { o.visible = was[i] }) },
+    async warm(camera, scene) { const g = own(0) ? all[1] : all[0]; if (middle < 0) around(0); want(g); while (!g.ready && !(g.failed > 0)) await new Promise(r => setTimeout(r, 30)); if (g.ready) { set(0, g.i, 0, 1); slots[1].h.U = slots[1].h.U; set(1, g.i, 0, .5) } const on = [pale, ...slots.flatMap(s => [s.h, s.p]), rider].filter(Boolean), was = on.map(o => o.visible); on.forEach(o => { o.visible = true }); await renderer.compileAsync(group, camera, scene); if (rider) await renderer.compileAsync(rider, camera, scene); on.forEach((o, i) => { o.visible = was[i] }); ahead() },
     memory() { let b = rim.byteLength + (strip ? strip.image.width * strip.image.height * 5.34 : 0); for (const o of all) if (o.photo) b += o.photo.image.width * o.photo.image.height * 4 * 4 / 3 + o.relief.image.width * o.relief.image.height * 4 + o.body.image.data.byteLength; return { MB: b / 1048576, piles: all.filter(o => o.photo).map(o => o.k) } },
     dispose() { dead = true; keep = []; for (const o of all) settle(o, false); for (const o of all) drop(o); for (const q of [pale, ...slots.flatMap(s => [s.h, s.p])]) { q.material.dispose(); q.customDepthMaterial.dispose() } rider?.removeFromParent(); ring.dispose(); rimT.dispose(); strip?.dispose(); group.removeFromParent(); sack.heap.visible = true }
   };
