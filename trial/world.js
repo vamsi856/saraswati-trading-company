@@ -1,5 +1,5 @@
 /* The stage of the yellow thread: renderer, one sun with one shadow map, ground that fades into the page, door, two sacks, thread, camera.
-   Everything on it is a sum of ONE number k (0..1), so it runs forwards and backwards. It draws only when something changes.
+   Everything on it is a sum of ONE number k (0..1, and on to LAST through the eight piles, which index.html joins from piles.js and pick.js), so it runs forwards and backwards. It draws only when something changes.
    The only thing with a clock is the shiver of the branch after the pick; it always comes to rest at the picture that k says.
    The story is counted in screens of scrolling. AT names its places in screens, PLACE the same as k. On upright phones the stop of the mango is a little shorter: toK, toScreens.
 
@@ -14,7 +14,7 @@ import * as T from 'three';
 import { sackShapes, createSack, patch } from './sack.js';
 import { createThread } from './thread.js';
 import { createTray } from './tray.js';
-import { AT, PLACE, OUT, OFF, OLD, WAS, MORE, LONG, A, Z, S, E } from './places.js';
+import { AT, PLACE, OUT, OFF, OLD, WAS, MORE, LONG, LAST, A, Z, S, E } from './places.js';
 
 export const PAGE = 0xF1F2F0;
 export * from './places.js';
@@ -209,7 +209,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
 
   /* when things are in the picture: checked in test.py, their coming and going must never be seen */
   const TAKE = PLACE.open, SEEN = { first: S(2.15), branch: [S(2.15), S(3.68)], tray: S(2.90), second: E(5.12), leaf: [S(1.78), S(2.80)] }, HAND = { wide: [-2.40, .90, .86], tall: [-2.00, .93, .72] }, DRAW = new T.Vector3(-.66, -.42, -.20), goneT = track([[PLACE.lift, 0], [PLACE.loop, .36], [PLACE.wound, .62], [PLACE.ready, 1]]);
-  const LATER = [tray.mesh, wallB, thread.air.mesh, twig]; let slices = null; const stage = { T, scene, camera, renderer, sun, door, sacks: [first, second], thread, fine, k: 0, wish: 0, frames: 0, drew: 0, shadows: 0, pour: null, ready: false, moving: false, pace: 12, first: A, later: Z,
+  const LATER = [tray.mesh, wallB, thread.air.mesh, twig]; let slices = null; const stage = { T, scene, camera, renderer, sun, door, sacks: [first, second], thread, fine, k: 0, wish: 0, frames: 0, drew: 0, shadows: 0, pour: null, ready: false, moving: false, pace: 12, soft: 1, first: A, later: Z,
     pourAt: { ...POUR, mouth: new T.Vector3(B.x, .82, B.z), mouthRadius: .40, mouthY: { empty: .80, full: .90 }, tray, group: pourGroup, light: L, sky, uSun: sun.dir, sack: second },
     /* how full the second sack is while the slices arrive: p 0..1 */
     /* the places where something comes into or leaves the drawing, for test.py */
@@ -260,7 +260,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
     { const s = k * LONG, air = s > 2.5 && s < 3.5; thread.strip.visible = !(air || s > .3 && s < 1.85 || s > 8 && s < 9.45); thread.loose.visible = !air; thread.loose.castShadow = !(s > 2.12 && s < 7.75) }
     // before the branch is seen: its shadow, and one leaf on the ground
     const shade = smooth(part(k, S(1.86), S(2.06))) * (1 - smooth(part(k, S(2.30), S(2.55)))); twig.visible = shade > 0; twig.material.uniforms.uA.value = shade * .9; twig.material.uniforms.uTurn.value = .10 * Math.sin(k * LONG * 7.5); if (leafOne) leafOne.visible = k > SEEN.leaf[0] && k < SEEN.leaf[1];
-    const rise = part(k, P.rise, HELD), lies = k > SEEN.tray, dry = part(k, P.sun, P.dried), fell = part(k, P.cut - S(.16), P.spread); tray.at(p, rise, lies && (!!fresh || !stage.asked || !stage.settled)); if (fresh) { fresh.show(lies && p <= 0); if (lies && p <= 0) { fresh.at(part(k, P.open, P.peeled), part(k, P.peeled - S(.02), P.cut), fell, dry); if (k < TAKE) fresh.cut.visible = false } }
+    const rise = part(k, P.rise, HELD), lies = k > SEEN.tray, dry = part(k, P.sun, P.dried), fell = part(k, P.cut - S(.16), P.spread); tray.at(p, rise, lies && (!!fresh || !stage.asked || !stage.settled), part(k, POUR.end, POUR.end + S(.42))); if (fresh) { fresh.show(lies && p <= 0); if (lies && p <= 0) { fresh.at(part(k, P.open, P.peeled), part(k, P.peeled - S(.02), P.cut), fell, dry); if (k < TAKE) fresh.cut.visible = false } }
     if (sort) { sort.show(lies && p <= 0); if (lies && p <= 0) { oddOnes(k, dt); sort.at(gone[0], gone[1], gone[2], rise3, fell, dry) } }
     if (snap) { const s = k * LONG; snap.at(part(s, AT.up, AT.near), s < AT.near ? 0 : breaks(s), p) }
     if (stage.pour) stage.pour(p, dt, k);
@@ -303,7 +303,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
   /* glide towards the wished place, then stop drawing altogether */
   function frame(t) {
     raf = 0; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; const d = stage.wish - stage.k, was = stage.k;
-    stage.k = Math.abs(d) < .00006 || stage.pace > 99 ? stage.wish : stage.k + d * (1 - Math.exp(-dt * stage.pace)); const speed = Math.abs(stage.k - was) / dt, goal = clamp(speed * 7); tight += (goal - tight) * (1 - Math.exp(-dt * (goal > tight ? 14 : 4.5))); if (tight < .015) tight = 0;
+    stage.k = Math.abs(d) < .00006 || stage.pace > 99 ? stage.wish : stage.k + d * (1 - Math.exp(-dt * stage.pace * stage.soft)); if (stage.soft < 1) stage.soft = Math.min(1, stage.soft + dt / .2); const speed = Math.abs(stage.k - was) / dt, goal = clamp(speed * 7); tight += (goal - tight) * (1 - Math.exp(-dt * (goal > tight ? 14 : 4.5))); if (tight < .015) tight = 0;
     const g0 = hold.g; hold.g += ((hold.on ? 1 : 0) - hold.g) * (1 - Math.exp(-dt * (hold.on ? 16 : 5.5))); if (hold.g < .004 && !hold.on) hold.g = 0; else if (hold.g > .996 && hold.on) hold.g = 1;
     if (stage.k !== was || tight || hold.g !== g0 || stage.moving || need) { need = false; draw(dt); onframe?.(stage) }
     // a slow device gets fewer dots, then a shadow only every second picture
@@ -312,7 +312,7 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
   }
   const run = () => { if (!raf && seen && stage.ready) raf = requestAnimationFrame(frame) };
   Object.assign(stage, {
-    go(k) { stage.wish = clamp(k); if (!raf) last = performance.now() - 16; run() }, jump(k) { stage.wish = stage.k = clamp(k); tight = 0; jumped = need = true; run() }, again() { need = true; stage.shadowDirty = true; run() },
+    go(k) { stage.wish = clamp(k, 0, LAST); if (!raf) last = performance.now() - 16; run() }, jump(k) { stage.wish = stage.k = clamp(k, 0, LAST); tight = 0; jumped = need = true; run() }, again() { need = true; stage.shadowDirty = true; run() },
     grab(x, y) { hold.on = true; hold.x = x / W * 2 - 1; hold.y = 1 - y / H * 2; need = true; if (!raf) last = performance.now() - 16; run() }, letGo() { hold.on = false; run() }, get held() { return hold.on },
     visible(on) { seen = on; if (on) { need = true; run() } },
     resize(w = canvas.clientWidth, h = canvas.clientHeight) { if (!w || !h) return; const r = Math.min(devicePixelRatio || 1, ratio * calm); if (w === W && h === H && r === dpr) return; W = w; H = h; dpr = r; tall = w / h < .95; renderer.setPixelRatio(r); renderer.setSize(w, h, false); gu.uSweep.value = tall ? 1 / canvas.width : 0; gu.uView.value.set(canvas.width, canvas.height); camera.aspect = w / h; camera.fov = 0; plan(); need = true; run() },
@@ -330,6 +330,8 @@ export async function createStage(canvas, { base = './', fine = Math.min(innerWi
     get order() { return turn }, get gone() { return gone },
     /* a point of the world in page pixels of the canvas */
     toScreen(p, o = {}) { v.copy(p).project(camera); o.x = (v.x * .5 + .5) * W; o.y = (-v.y * .5 + .5) * H; o.front = v.z < 1; return o },
+    /* one picture that nobody sees, at place k and as act() makes it: the present one is painted over it in the same moment. For programs that are needed soon */
+    unseen(k, act, undo) { const at = stage.k, j = jumped; stage.k = k; act(); stage.shadowDirty = true; draw(0); stage.k = at; undo(); jumped = j; stage.shadowDirty = true; draw(0); need = true; run() },
     /* a still at once, for the finished pictures and the tests */
     still(k) { stage.wish = stage.k = k; tight = 0; jumped = true; stage.shadowDirty = true; held3.quiet = true; draw(.016); held3.quiet = false },
     /* build every program and send every picture to the graphics chip before the first scroll */
