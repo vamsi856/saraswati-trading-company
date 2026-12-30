@@ -416,6 +416,8 @@ else if (!able()) flat(); else try {
     if (doc.classList.contains('flat')) return; if (need && !covers[need]) { const c = covers[need] = shots[need].querySelector('picture').cloneNode(true), i = c.querySelector('img'), come = () => { c.come = true; if (window.stage?.ready) stage.again(); else before() }; i.alt = ''; i.loading = 'eager'; c.className = 'cover'; i.onload = i.onerror = come; canvas.after(c); c.offsetWidth; if (i.complete && i.naturalWidth) c.come = true }
     late = !!need && !covers[need].come; if (!late) for (const [n, c] of Object.entries(covers)) c.classList.toggle('now', n === need) };      // until a picture is there, its words wait too
   const before = () => { const k = place(); cover(k); words(k) }; addEventListener('scroll', before, { passive: true }); before();
+  // from the first moment on: when the 3D is lost while its first picture is still being made, the finished pictures come at once
+  let lost = flat; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost() });
   const { createStage } = check(await import('./world.js'));
   /* the button sits at the needle as long as nothing has been pulled, and never on the two links */
   const box = e => { const a = e.getBoundingClientRect(), b = first.getBoundingClientRect(); return { left: a.left - b.left, right: a.right - b.left, top: a.top - b.top, bottom: a.bottom - b.top } };
@@ -437,7 +439,7 @@ else if (!able()) flat(); else try {
     let sight = true; new IntersectionObserver(e => { const on = sight = e[e.length - 1].isIntersecting, live = !doc.classList.contains('flat'); stage.visible(on && live); if (!on && live && stage.ready && stage.k !== stage.wish) { stage.jump(kept); feed() } }).observe(hold);
     // the 3D is lost, or the visitor wants less movement: the finished picture of the same place comes up, and from then on the page is an ordinary one that never moves by itself
     const giveUp = () => { if (doc.classList.contains('flat')) return; const k = stage.k, below3 = scrollY > top + span + 1 && [$('after'), every].find(e => e.getBoundingClientRect().top < innerHeight * .6), high3 = below3 && below3.getBoundingClientRect().top, on = scrollY > top && !below3, to = near5(k) > 0 ? pods : k > S(AT.last) ? eight : shots[shotAt(k)]; riding?.off(); stop(); clearTimeout(quiet); id = null; flat(); if (below3) scrollBy({ top: below3.getBoundingClientRect().top - high3, behavior: 'instant' }); else if (on) scrollTo({ top: to ? to.getBoundingClientRect().top + scrollY - 20 : top, behavior: 'instant' }) };
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); giveUp() }); calm.addEventListener('change', () => { if (calm.matches) giveUp() });
+    lost = giveUp; calm.addEventListener('change', () => { if (calm.matches) giveUp() });
 
     /* sideways drag: up and down stays the page's own scrolling (touch-action: pan-y). It pulls the thread, and the needle stays under the hand; at the tray it moves the sun, which follows at once;
        it bends the slice until it breaks. An odd piece comes along with the hand and flies off to the side to which it was pulled.
