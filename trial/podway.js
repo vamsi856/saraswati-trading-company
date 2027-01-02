@@ -2,6 +2,7 @@
    const way = createPodway(T, { stage, pod });      once; adds pod.group to the scene, unseen
    way.size(room, W, H, keep)   once for every size of the window; room: where no words stand (room() of imli.js); keep: rectangles in pixels behind which the thread must not run
    way.at(t, u, dt)        in every picture, last of all: everything else of the story has set its camera and its light already. t 0..1 the way, u 0..1 the pod, dt in seconds. Up to t = 0 nothing is touched
+   way.shift(f, q), way.start   for the way that comes after this one (cakeway.js): how much of its way aside the thread has gone, 0..1, and what is added to that, a vector; where the drawn part of it begins, 0: it is not drawn at the open pod
    way.line()              after at(): how low in the window, in pixels, the thread runs left of the room, where the words of wide windows are: they may stand below it, not across it. -1: it is not there
    Everything that is changed here is set anew by the stage in every picture, so nothing has to be given back. What the camera has left behind is not hidden but stands on a layer that the camera does not look at. */
 const clamp = t => Math.min(1, Math.max(0, t)), soft = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
@@ -16,8 +17,9 @@ export function createPodway(T, { stage, pod }) {
   for (const o of scene.children) if (o.isLight || o === L.target || o.isMesh && o.renderOrder === -1) o.layers.enable(1);
   for (const o of [thread.strip, thread.loose, pod.mesh, pod.web, pod.dark]) o.layers.enable(1);
   const low5 = thread.path.filter(o => o.x < -1.9 && o.y < .12), hub0 = v3(), n5 = v3();
-  let wide5 = 1, high5 = 1, left5 = 0, set = 0; const shift = f => { if (f === set) return; set = f; thread.group.position.copy(away).multiplyScalar(f); thread.group.updateMatrix(); thread.group.updateMatrixWorld(true) };
+  let wide5 = 1, high5 = 1, left5 = 0, set = 0; const shift = (f, q = null) => { if (f === set && !q) return; set = q ? -1 : f; thread.group.position.copy(away).multiplyScalar(f); if (q) thread.group.position.add(q); thread.group.updateMatrix(); thread.group.updateMatrixWorld(true) };
   return {
+    shift, get start() { return start },
     /* the programs, one after the other; calm() waits for a moment in which nothing moves */
     async warm(calm) { for (const o of [pod.mesh, pod.web, pod.dark]) { await calm(); const v = o.visible; o.visible = pod.group.visible = true; const done = stage.renderer.compileAsync(o, camera, scene); o.visible = v; pod.group.visible = false; await done }
       // those of the shadow, too, made as the shadow map asks for them
